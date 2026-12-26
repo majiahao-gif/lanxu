@@ -3,7 +3,7 @@ x-backend: &backend
   build: ./api
   env_file: .env
   environment:
-    APP_NAME: Lantrace
+    APP_NAME: "澜序"
     APP_DEBUG: "false"
     POSTGRES_HOST: postgres
     ES_HOST: http://elasticsearch:9200

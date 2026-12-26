@@ -203,7 +203,7 @@ export default function HomePage() {
     >
       <div style={{ textAlign: 'center', padding: '8px 4px' }}>
         <div style={{ fontSize: 34, marginBottom: 6 }}>👋</div>
-        <h2 style={{ margin: '0 0 8px', fontSize: 22 }}>欢迎使用澜序 Lantrace</h2>
+        <h2 style={{ margin: '0 0 8px', fontSize: 22 }}>欢迎使用澜序</h2>
         <p style={{ color: '#475467', lineHeight: 1.85, margin: '0 0 14px' }}>
           这是你的个人 AI 知识库 + 记忆助手:和 AI 对话、把文档/网页存进知识库让它引用、
           它还会自动记住你聊过的事,越用越懂你。
@@ -569,7 +569,7 @@ export default function HomePage() {
         <p className="dash-hero__sub">
           {needsSetup
             ? '只差一步就能开始:先配置一个对话大模型,下面有详细引导。'
-            : '欢迎使用澜序 Lantrace —— 你的个人知识库与科研助手。'}
+            : '欢迎使用澜序 —— 你的个人知识库与科研助手。'}
         </p>
       </div>
 

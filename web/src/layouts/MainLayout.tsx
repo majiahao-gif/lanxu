@@ -187,7 +187,7 @@ export default function MainLayout() {
         style={{ width: 36, height: 36, borderRadius: 9, objectFit: 'cover', flexShrink: 0 }}
       />
       {!mini && (
-        <span style={{ fontWeight: 600, fontSize: 19, whiteSpace: 'nowrap' }}>澜序 Lantrace</span>
+        <span style={{ fontWeight: 600, fontSize: 19, whiteSpace: 'nowrap' }}>澜序</span>
       )}
     </div>
   )

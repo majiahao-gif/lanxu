@@ -168,7 +168,7 @@ export default function LoginPage() {
       <div className="applogin-bg" />
       <div className="applogin-box">
         <img src={logo} alt="澜序" className="applogin-logo" />
-        <h1 className="applogin-title">澜序 Lantrace</h1>
+        <h1 className="applogin-title">澜序</h1>
         <p className="applogin-sub">
           {tab === 'login' ? '检索资料，跟进研究与日程' : '创建本机工作台账号'}
         </p>

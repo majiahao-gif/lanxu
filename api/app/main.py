@@ -82,7 +82,7 @@ async def lifespan(_: FastAPI):
 def create_app() -> FastAPI:
     app = FastAPI(
         title=f"{settings.app_name} API",
-        description="澜序 Lantrace — 个人知识库与科研助手",
+        description="澜序 — 个人知识库与科研助手",
         version="0.1.0",
         lifespan=lifespan,
     )

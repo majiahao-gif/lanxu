@@ -10,7 +10,7 @@ class Settings(BaseSettings):
     )
 
     # 应用
-    app_name: str = "Lantrace"
+    app_name: str = "澜序"
     app_env: str = "development"
     app_debug: bool = True
     app_host: str = "0.0.0.0"

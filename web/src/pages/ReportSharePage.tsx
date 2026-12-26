@@ -53,7 +53,7 @@ export default function ReportSharePage() {
           <img src={logo} alt="澜序" className="share-logo" />
           <div>
             <div className="share-title">{data.title}</div>
-            <div className="share-sub">来自澜序 Lantrace 的深度研究报告</div>
+            <div className="share-sub">来自澜序 的深度研究报告</div>
           </div>
         </div>
 
@@ -63,7 +63,7 @@ export default function ReportSharePage() {
 
         <div className="share-footer">
           <span>本页内容由用户分享 · 由</span>
-          <a onClick={() => navigate('/')}> 澜序 Lantrace </a>
+          <a onClick={() => navigate('/')}> 澜序 </a>
           <span>生成</span>
         </div>
       </div>
