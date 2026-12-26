@@ -3,6 +3,7 @@
 与文档解析一致，使用任务级独立事件循环资源。
 """
 import asyncio
+from app.db.resources import run_task
 import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -121,5 +122,5 @@ async def _auto_tag(session: AsyncSession, img, text: str) -> None:
 
 @celery_app.task(name="app.tasks.image.process_image")
 def process_image_task(image_id: str) -> str:
-    asyncio.run(_run(image_id))
+    run_task(_run(image_id))
     return image_id

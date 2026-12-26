@@ -285,9 +285,18 @@ async def gather_kb_sources(
     by_doc: dict[str, dict] = {}
     for q in queries:
         try:
-            hits = await hybrid_search(
-                session, user_id, q, top_k=settings.research_kb_top_k, kb_ids=kb_ids
-            )
+            import os
+            if os.getenv("LAN_EVIDENCE_AUTO")=="1":
+                from app.core.rag import live_evidence
+                allowed=kb_ids
+                if allowed is None:
+                    allowed=[str(b.id) for b in await kb_repo.list_by_user(user_id)]
+                allowed=[str(i) for i in allowed if str(i) not in excluded_kb_ids]
+                hits=(await live_evidence.search(user_id,q,"deep",allowed))["documents"]
+            else:
+                hits = await hybrid_search(
+                    session, user_id, q, top_k=settings.research_kb_top_k, kb_ids=kb_ids
+                )
         except Exception as e:
             logger.warning("研究知识库检索失败（跳过该查询）: q=%s err=%s", q, e)
             continue
@@ -304,7 +313,7 @@ async def gather_kb_sources(
                 continue
             if sid not in by_doc:
                 by_doc[sid] = {"title": name, "parts": []}
-            by_doc[sid]["parts"].append(content)
+            by_doc[sid]["parts"].append(f"[{h.get('chunk_id', sid)}] {content}")
 
     sources: list[Source] = []
     for info in by_doc.values():

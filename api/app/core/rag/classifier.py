@@ -3,6 +3,7 @@
 策略：优先从用户已有标签中复用（语义吻合就直接用），只有都不合适才新建，
 避免标签无限膨胀、产生大量近义词。标签为宽泛主题大类，最多 2 个。
 """
+
 import json
 
 from app.core.llm.client import LLMClient

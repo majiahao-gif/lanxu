@@ -37,6 +37,11 @@ export interface DocumentListData {
 }
 
 export interface SearchHit {
+  position?:string
+  hop?:number
+  via?:string
+  parent_evidence?:string
+  version?:string
   chunk_id: string
   content: string
   doc_name: string | null

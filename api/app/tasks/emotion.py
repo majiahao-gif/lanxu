@@ -4,6 +4,7 @@
 避免事件循环绑定问题。情绪分析失败不影响对话主流程（对话侧已 fire-and-forget）。
 """
 import asyncio
+from app.db.resources import run_task
 import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -109,5 +110,5 @@ def analyze_emotion_task(
     message_id: str | None = None,
 ) -> str:
     """情绪分析的 Celery 任务入口。"""
-    asyncio.run(_run(user_id, text, conversation_id, message_id))
+    run_task(_run(user_id, text, conversation_id, message_id))
     return user_id

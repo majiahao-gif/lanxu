@@ -2,6 +2,7 @@
 
 强制 user_id 过滤做多租户隔离。命中子块后返回其父块内容提供更大上下文。
 """
+
 import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -38,6 +39,8 @@ async def hybrid_search(
     source_type: str | None = None,
     min_vector_score: float | None = None,
     kb_ids: list[str] | None = None,
+    *,
+    query_vector: list[float] | None = None,
 ) -> list[dict]:
     """混合检索，返回 top_k 个结果（含 content / doc_name / source_id / score）。
 
@@ -74,36 +77,44 @@ async def hybrid_search(
         base_filter.append({"term": {"source_type": source_type}})
 
     # 1. 向量召回
-    embed_client = await get_client_for_type(session, user_id, "embedding")
-    query_vector = await embed_client.embed_one(query)
-    knn_resp = await es.search(
-        index=CHUNKS_INDEX,
-        body={
-            "size": recall_size,
-            "query": {"bool": {"filter": base_filter}},
-            "knn": {
-                "field": "vector",
-                "query_vector": query_vector,
-                "k": recall_size,
-                "num_candidates": recall_size * 5,
-                "filter": {"bool": {"filter": base_filter}},
+    if query_vector is None:
+        embed_client = await get_optional_client_for_type(session, user_id, "embedding")
+        if embed_client:
+            query_vector = await embed_client.embed_one(query)
+    if query_vector is None:
+        # No configured embedding: keep user, KB and tag filters and use BM25.
+        min_vector_score = None
+        knn_resp = {"hits": {"hits": []}}
+    else:
+        knn_resp = await es.search(
+            index=CHUNKS_INDEX,
+            body={
+                "size": recall_size,
+                "knn": {
+                    "field": "vector",
+                    "query_vector": query_vector,
+                    "k": recall_size,
+                    "num_candidates": recall_size * 5,
+                    "filter": {"bool": {"filter": base_filter}},
+                },
             },
-        },
-    )
+        )
 
     # 2. BM25 召回
-    bm25_resp = await es.search(
-        index=CHUNKS_INDEX,
-        body={
-            "size": recall_size,
-            "query": {
-                "bool": {
-                    "must": [{"match": {"content": query}}],
-                    "filter": base_filter,
-                }
+    bm25_resp = {"hits": {"hits": []}}
+    if min_vector_score is None:
+        bm25_resp = await es.search(
+            index=CHUNKS_INDEX,
+            body={
+                "size": recall_size,
+                "query": {
+                    "bool": {
+                        "must": [{"match": {"content": query}}],
+                        "filter": base_filter,
+                    }
+                },
             },
-        },
-    )
+        )
 
     # 3. 收集 + 归一化 + 加权融合
     hits: dict[str, dict] = {}
@@ -120,9 +131,7 @@ async def hybrid_search(
     bm_n = _normalize(bm_scores)
     fused: dict[str, float] = {}
     for cid in hits:
-        fused[cid] = (
-            _VECTOR_WEIGHT * vec_n.get(cid, 0.0) + _BM25_WEIGHT * bm_n.get(cid, 0.0)
-        )
+        fused[cid] = _VECTOR_WEIGHT * vec_n.get(cid, 0.0) + _BM25_WEIGHT * bm_n.get(cid, 0.0)
 
     # 3.5 精确模式（全局搜索）：纯语义余弦门控
     # ES cosine knn 的 _score = (1 + cos) / 2 → cos = 2*score - 1
@@ -135,9 +144,10 @@ async def hybrid_search(
         ranked = sorted(kept.items(), key=lambda x: x[1], reverse=True)
         candidate_ids = [cid for cid, _ in ranked[:top_k]]
         results: list[dict] = []
+        parents = await _parents(es, uid, hits, candidate_ids)
         for cid in candidate_ids:
             src = hits[cid]
-            content = await _resolve_parent_content(es, uid, src)
+            content = parents.get(src.get("parent_id"), src.get("content", ""))
             results.append(
                 {
                     "chunk_id": cid,
@@ -166,9 +176,10 @@ async def hybrid_search(
 
     # 5. 取 top_k，返回父块内容（small-to-big）
     results: list[dict] = []
+    parents = await _parents(es, uid, hits, candidate_ids[:top_k])
     for cid in candidate_ids[:top_k]:
         src = hits[cid]
-        content = await _resolve_parent_content(es, uid, src)
+        content = parents.get(src.get("parent_id"), src.get("content", ""))
         results.append(
             {
                 "chunk_id": cid,
@@ -183,26 +194,21 @@ async def hybrid_search(
     return results
 
 
-async def _resolve_parent_content(es, user_id: str, child_src: dict) -> str:
-    """命中子块时取其父块内容，提供更大上下文；取不到则用子块本身。"""
-    parent_id = child_src.get("parent_id")
-    if not parent_id:
-        return child_src.get("content", "")
-    resp = await es.search(
+async def _parents(es, user_id, hits, ids):
+    """Resolve distinct parent blocks once with the same tenant filter."""
+    keys = sorted({hits[i]["parent_id"] for i in ids if hits[i].get("parent_id")})
+    if not keys:
+        return {}
+    response = await es.search(
         index=CHUNKS_INDEX,
         body={
-            "size": 1,
+            "size": len(keys),
+            "_source": ["chunk_id", "content"],
             "query": {
-                "bool": {
-                    "filter": [
-                        {"term": {"user_id": user_id}},
-                        {"term": {"chunk_id": parent_id}},
-                    ]
-                }
+                "bool": {"filter": [{"term": {"user_id": user_id}}, {"terms": {"chunk_id": keys}}]}
             },
         },
     )
-    docs = resp["hits"]["hits"]
-    if docs:
-        return docs[0]["_source"].get("content", "")
-    return child_src.get("content", "")
+    return {
+        h["_source"]["chunk_id"]: h["_source"].get("content", "") for h in response["hits"]["hits"]
+    }

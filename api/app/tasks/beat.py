@@ -4,6 +4,7 @@
 与文档/记忆任务一致：任务级独立引擎 + 独立事件循环。
 """
 import asyncio
+from app.db.resources import run_task
 import uuid
 
 from sqlalchemy import select
@@ -48,7 +49,7 @@ async def _run() -> int:
 @celery_app.task(name="app.tasks.beat.generate_daily_reviews")
 def generate_daily_reviews_task() -> int:
     """每日回顾批量生成的 Celery 任务入口。"""
-    return asyncio.run(_run())
+    return run_task(_run())
 
 
 async def _run_clustering() -> int:
@@ -86,7 +87,7 @@ async def _run_clustering() -> int:
 @celery_app.task(name="app.tasks.beat.cluster_communities")
 def cluster_communities_task() -> int:
     """全量社区聚类的 Celery 任务入口（定时兜底）。"""
-    return asyncio.run(_run_clustering())
+    return run_task(_run_clustering())
 
 
 async def _run_consolidation() -> int:
@@ -124,7 +125,7 @@ async def _run_consolidation() -> int:
 @celery_app.task(name="app.tasks.beat.consolidate_memory")
 def consolidate_memory_task() -> int:
     """记忆巩固的 Celery 任务入口（定时）。"""
-    return asyncio.run(_run_consolidation())
+    return run_task(_run_consolidation())
 
 
 async def _run_reflection() -> int:
@@ -167,7 +168,7 @@ async def _run_reflection() -> int:
 @celery_app.task(name="app.tasks.beat.reflect_memory")
 def reflect_memory_task() -> int:
     """反思的 Celery 任务入口（定时）。"""
-    return asyncio.run(_run_reflection())
+    return run_task(_run_reflection())
 
 
 async def _run_reflection_for_user(user_id: str) -> dict:
@@ -199,4 +200,4 @@ async def _run_reflection_for_user(user_id: str) -> dict:
 @celery_app.task(name="app.tasks.beat.reflect_user")
 def reflect_user_task(user_id: str) -> dict:
     """单用户反思的 Celery 任务入口（萃取攒够 N 条后增量触发）。"""
-    return asyncio.run(_run_reflection_for_user(user_id))
+    return run_task(_run_reflection_for_user(user_id))

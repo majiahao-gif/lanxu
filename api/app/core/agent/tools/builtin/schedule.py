@@ -49,7 +49,7 @@ async def _build(ctx: ToolBuildContext) -> StructuredTool:
 
         ttype = (trigger_type or "daily").lower()
         if ttype not in ("daily", "weekly", "interval"):
-            ttype = "daily"
+            raise ValueError("不支持的定时类型")
         body = AgentTaskUpsertRequest(
             name=(name or instruction[:20] or "定时研究").strip(),
             instruction=instruction.strip(),
@@ -62,10 +62,10 @@ async def _build(ctx: ToolBuildContext) -> StructuredTool:
         try:
             task = await AgentTaskService(session).create(user_id, body)
         except BizError as e:
-            return f"创建定时任务失败：{e.message}"
+            raise
         except Exception as e:
             logger.warning("对话创建定时任务失败: %s", e)
-            return f"创建定时任务失败：{e}"
+            raise
         when = task.next_run_at.strftime("%m-%d %H:%M") if task.next_run_at else "稍后"
         return (
             f"已创建定时任务「{task.name}」，将于 {when} 首次自动运行深度研究，"

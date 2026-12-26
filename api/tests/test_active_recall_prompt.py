@@ -14,7 +14,9 @@ class ActiveRecallPromptTests(unittest.IsolatedAsyncioTestCase):
     async def test_uncertain_memory_is_marked_as_pending_confirmation(self):
         with (
             patch("app.core.memory.retrieval.active_recall.MemoryGraphRepository") as repo_cls,
-            patch("app.core.memory.retrieval.active_recall.search_memory", new_callable=AsyncMock) as search,
+            patch(
+                "app.core.memory.retrieval.active_recall.search_memory", new_callable=AsyncMock
+            ) as search,
         ):
             repo_cls.return_value.search_insights_by_vector = AsyncMock(return_value=[])
             search.return_value = [
@@ -40,7 +42,9 @@ class ActiveRecallPromptTests(unittest.IsolatedAsyncioTestCase):
     async def test_high_confidence_memory_is_not_marked_uncertain(self):
         with (
             patch("app.core.memory.retrieval.active_recall.MemoryGraphRepository") as repo_cls,
-            patch("app.core.memory.retrieval.active_recall.search_memory", new_callable=AsyncMock) as search,
+            patch(
+                "app.core.memory.retrieval.active_recall.search_memory", new_callable=AsyncMock
+            ) as search,
         ):
             repo_cls.return_value.search_insights_by_vector = AsyncMock(return_value=[])
             search.return_value = [
@@ -60,7 +64,9 @@ class ActiveRecallPromptTests(unittest.IsolatedAsyncioTestCase):
     async def test_no_memory_lines_are_injected_when_search_filters_everything(self):
         with (
             patch("app.core.memory.retrieval.active_recall.MemoryGraphRepository") as repo_cls,
-            patch("app.core.memory.retrieval.active_recall.search_memory", new_callable=AsyncMock) as search,
+            patch(
+                "app.core.memory.retrieval.active_recall.search_memory", new_callable=AsyncMock
+            ) as search,
         ):
             repo_cls.return_value.search_insights_by_vector = AsyncMock(return_value=[])
             search.return_value = []

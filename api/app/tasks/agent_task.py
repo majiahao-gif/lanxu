@@ -9,6 +9,7 @@
 与其他 beat 任务一致：任务级独立引擎（NullPool）+ 独立事件循环（asyncio.run）。
 """
 import asyncio
+from app.db.resources import run_task
 import uuid
 from datetime import datetime
 
@@ -70,7 +71,7 @@ async def _heartbeat() -> int:
 @celery_app.task(name="app.tasks.agent_task.heartbeat")
 def heartbeat_task() -> int:
     """每分钟调度心跳的 Celery 任务入口。"""
-    return asyncio.run(_heartbeat())
+    return run_task(_heartbeat())
 
 
 # ── 执行一次研究任务（Redis 锁 + 硬超时）──
@@ -236,7 +237,7 @@ async def _mark_failed(
 @celery_app.task(name="app.tasks.agent_task.run")
 def run_agent_task_task(task_id: str) -> str:
     """执行一次定时研究任务的 Celery 入口。"""
-    asyncio.run(_run_task(task_id))
+    run_task(_run_task(task_id))
     return task_id
 
 

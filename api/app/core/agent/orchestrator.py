@@ -24,6 +24,7 @@ from langchain_openai import ChatOpenAI
 
 from app.core.agent.prompt_renderer import render_agent_prompt
 from app.core.agent.tracing import get_tracer
+from app.core.agent.reliable import invoke, json_action, CALL_BUDGET, readonly
 from app.core.logging import get_logger
 
 logger = get_logger(__name__)
@@ -111,6 +112,8 @@ async def run_function_calling(
     # 同一轮内的工具调用结果缓存：(工具名+参数) 相同则复用上次结果，
     # 不再重复握手+执行（消除模型用相同参数重复调同一工具的浪费）。
     call_cache: dict[str, str] = {}
+    attempted = 0
+    uncertain = set()
     # 取真实 model_name 用于成本核算(LangChain ChatOpenAI 的 model_name 字段)
     chat_model_name = getattr(model, "model_name", None) or getattr(model, "model", "chat")
     tracer = get_tracer()
@@ -168,16 +171,21 @@ async def run_function_calling(
 
         # 有工具调用：执行后把结果回灌，继续循环
         messages.append(gathered)
+        if attempted+len(tool_calls)>CALL_BUDGET:
+            yield {"type":"final","text":"本轮工具请求过多，请拆分任务。"}
+            return
+        attempted+=len(tool_calls)
         for tc in tool_calls:
             name = tc.get("name", "")
             args = tc.get("args", {}) or {}
-            query = args.get("query", "")
+            query = args.get("query", "") if isinstance(args,dict) else ""
             yield {"type": "tool_start", "tool": name, "query": query}
             try:
                 cache_key = f"{name}:{json.dumps(args, ensure_ascii=False, sort_keys=True)}"
             except (TypeError, ValueError):
                 cache_key = f"{name}:{args}"
             tool = tool_map.get(name)
+            execution = {}
             status = "success"
             t0 = time.monotonic()
             cached = call_cache.get(cache_key)
@@ -214,11 +222,15 @@ async def run_function_calling(
                     },
                 ) as tsp:
                     try:
-                        observation = await tool.ainvoke(args)
+                        if cache_key in uncertain:
+                            raise RuntimeError("Write already attempted")
+                        if not readonly(tool):
+                            uncertain.add(cache_key)
+                        observation = await invoke(tool,args,execution)
                     except Exception as e:
-                        observation = f"工具执行失败：{e}"
+                        observation = f"工具未确认完成（{type(e).__name__}），请先核对状态。"
                         status = "error"
-                        tsp.mark_error(str(e))
+                        tsp.mark_error(type(e).__name__)
                     obs_str = str(observation) if observation else ""
                     tsp.set_payload("status", status)
                     tsp.set_payload("output_chars", len(obs_str))
@@ -229,7 +241,8 @@ async def run_function_calling(
                         tsp.set_payload("tool_query", str(query)[:300])
             latency_ms = int((time.monotonic() - t0) * 1000)
             stats = stats_holder.pop(name, {}) if stats_holder is not None else {}
-            formatted = _format_observation(observation)
+            stats.update(execution)
+            formatted = _format_observation(observation)[:16000]
             if status == "success":
                 call_cache[cache_key] = formatted
             yield {
@@ -273,6 +286,8 @@ async def run_react(
     stats_holder = stats_holder if stats_holder is not None else {}
     # 同一轮内工具结果缓存（工具名+query 相同则复用）
     call_cache: dict[str, str] = {}
+    attempted = 0
+    uncertain = set()
     # 取真实 model_name 用于 token / cost 记账
     react_model_name = getattr(model, "model_name", None) or getattr(model, "model", "chat")
     tracer = get_tracer()
@@ -303,17 +318,23 @@ async def run_react(
 
         action_match = _ACTION_RE.search(text)
         input_match = _ACTION_INPUT_RE.search(text)
-        if not action_match:
+        structured=json_action(text,tool_map) if not action_match else None
+        if not action_match and not structured:
             # 没有 Action 也没有 Final，把整段当回答兜底
             yield {"type": "token", "text": text}
             yield {"type": "final", "text": text}
             return
 
-        tool_name = action_match.group(1).strip().splitlines()[0].strip()
-        query = (input_match.group(1).strip().splitlines()[0].strip() if input_match else user_text)
+        if structured:
+            tool_name, args = structured
+            query = str(args.get('query',''))
+        else:
+            tool_name = action_match.group(1).strip().splitlines()[0].strip()
+            query = (input_match.group(1).strip().splitlines()[0].strip() if input_match else user_text)
+            args = {"query":query}
         yield {"type": "tool_start", "tool": tool_name, "query": query}
-
-        cache_key = f"{tool_name}:{query}"
+        execution = {}
+        cache_key = tool_name+":"+json.dumps(args,ensure_ascii=False,sort_keys=True)
         tool = tool_map.get(tool_name)
         status = "success"
         t0 = time.monotonic()
@@ -347,11 +368,15 @@ async def run_react(
                 },
             ) as tsp:
                 try:
-                    observation = await tool.ainvoke({"query": query})
+                    if cache_key in uncertain:
+                        raise RuntimeError("Write already attempted")
+                    if not readonly(tool):
+                        uncertain.add(cache_key)
+                    observation = await invoke(tool,args,execution)
                 except Exception as e:
-                    observation = f"工具执行失败：{e}"
+                    observation = f"工具未确认完成（{type(e).__name__}），请先核对状态。"
                     status = "error"
-                    tsp.mark_error(str(e))
+                    tsp.mark_error(type(e).__name__)
                 obs_str = str(observation) if observation else ""
                 tsp.set_payload("status", status)
                 tsp.set_payload("output_chars", len(obs_str))
@@ -361,7 +386,8 @@ async def run_react(
                     tsp.set_payload("tool_query", str(query)[:300])
         latency_ms = int((time.monotonic() - t0) * 1000)
         stats = stats_holder.pop(tool_name, {}) if stats_holder is not None else {}
-        formatted = _format_observation(observation)
+        stats.update(execution)
+        formatted = _format_observation(observation)[:16000]
         if status == "success":
             call_cache[cache_key] = formatted
         yield {

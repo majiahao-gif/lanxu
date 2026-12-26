@@ -48,6 +48,12 @@ class KnowledgeBaseRepository:
         kb = await self.get_default(user_id)
         if kb:
             return kb
+        # Serialize first-use creation for this owner across API workers.
+        from app.models.user_model import User
+        await self.session.execute(select(User.id).where(User.id == user_id).with_for_update())
+        kb = await self.get_default(user_id)
+        if kb:
+            return kb
         kb = KnowledgeBase(
             user_id=user_id,
             name="默认知识库",

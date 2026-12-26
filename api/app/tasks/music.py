@@ -5,6 +5,7 @@
 单步失败降级，不阻断其余步骤。
 """
 import asyncio
+from app.db.resources import run_task
 import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -93,5 +94,5 @@ async def _process(session: AsyncSession, song_id: str) -> None:
 @celery_app.task(name="app.tasks.music.process_song")
 def process_song_task(song_id: str) -> str:
     """歌曲后台处理入口。"""
-    asyncio.run(_run(song_id))
+    run_task(_run(song_id))
     return song_id

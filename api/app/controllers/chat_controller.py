@@ -86,8 +86,10 @@ async def chat_stream(
     session: AsyncSession = Depends(get_session),
 ):
     service = ChatService(session)
+    uid=user.id
+    await session.close()
     return StreamingResponse(
-        service.stream_chat(user.id, body),
+        service.stream_chat(uid, body),
         media_type="text/event-stream",
         headers={
             "Cache-Control": "no-cache",

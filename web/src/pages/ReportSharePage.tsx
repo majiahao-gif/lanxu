@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { Button, Result, Spin } from 'antd'
 import MarkdownMessage from '@/components/MarkdownMessage'
 import { fetchPublicReportShare, type PublicReportShare } from '@/api/research'
-import logo from '@/images/logo.png'
+const logo = '/lantrace.svg'
 
 // 研究报告公开查看页（无需登录）：只读渲染报告 Markdown 快照。
 export default function ReportSharePage() {
@@ -38,7 +38,7 @@ export default function ReportSharePage() {
           subTitle={error || '该分享链接不存在、已取消或已过期'}
           extra={
             <Button type="primary" onClick={() => navigate('/')}>
-              去彗记看看
+              去澜序看看
             </Button>
           }
         />
@@ -50,10 +50,10 @@ export default function ReportSharePage() {
     <div className="share-page">
       <div className="share-container fluid-narrow">
         <div className="share-header">
-          <img src={logo} alt="彗记" className="share-logo" />
+          <img src={logo} alt="澜序" className="share-logo" />
           <div>
             <div className="share-title">{data.title}</div>
-            <div className="share-sub">来自彗记 Comet 的深度研究报告</div>
+            <div className="share-sub">来自澜序 Lantrace 的深度研究报告</div>
           </div>
         </div>
 
@@ -63,7 +63,7 @@ export default function ReportSharePage() {
 
         <div className="share-footer">
           <span>本页内容由用户分享 · 由</span>
-          <a onClick={() => navigate('/')}> 彗记 Comet </a>
+          <a onClick={() => navigate('/')}> 澜序 Lantrace </a>
           <span>生成</span>
         </div>
       </div>

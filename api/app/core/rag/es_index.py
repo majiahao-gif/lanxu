@@ -3,6 +3,7 @@
 统一索引 comet_chunks（个人版数据量小，单索引 + user_id 过滤足够）。
 向量维度固定 1024（通义 text-embedding-v3）。
 """
+
 from app.config import settings
 from app.core.logging import get_logger
 from app.db.elastic import get_es
@@ -24,8 +25,20 @@ _MAPPING = {
             "kb_id": {"type": "keyword"},  # 所属知识库（多知识库检索范围过滤）
             "source_type": {"type": "keyword"},  # document | image
             "source_id": {"type": "keyword"},  # documents.id / images.id
-            "doc_name": {"type": "keyword"},
+            "doc_name": {
+                "type": "keyword",
+                "fields": {
+                    "words": {
+                        "type": "text",
+                        "analyzer": "ik_max_word",
+                        "search_analyzer": "ik_smart",
+                    },
+                    "en": {"type": "text", "analyzer": "english"},
+                },
+            },
             "chunk_id": {"type": "keyword"},
+            "version": {"type": "keyword"},
+            "position": {"type": "keyword"},
             "chunk_type": {"type": "keyword"},  # child | parent | image_desc
             "parent_id": {"type": "keyword"},  # child 指向其 parent chunk_id
             # content 用 IK 中文分词：写入 ik_max_word（细粒度），查询 ik_smart（粗粒度）
@@ -33,8 +46,15 @@ _MAPPING = {
                 "type": "text",
                 "analyzer": "ik_max_word",
                 "search_analyzer": "ik_smart",
+                "fields": {"en": {"type": "text", "analyzer": "english"}},
             },
             "tags": {"type": "keyword"},
+            "lan_zh_v1": {
+                "type": "dense_vector",
+                "dims": 512,
+                "index": True,
+                "similarity": "cosine",
+            },
             "vector": {
                 "type": "dense_vector",
                 "dims": VECTOR_DIMS,
@@ -69,7 +89,15 @@ async def ensure_index() -> None:
     # 已存在：检查 kb_id 字段类型
     kb_type = await _kb_id_type(es)
     if kb_type == "keyword":
-        return  # 已正确，无需处理
+        props = _MAPPING["mappings"]["properties"]
+        await es.indices.put_mapping(
+            index=CHUNKS_INDEX,
+            properties={
+                name: props[name]
+                for name in ("content", "doc_name", "lan_zh_v1", "version", "position")
+            },
+        )
+        return
     if kb_type is None:
         # 字段缺失：增量补齐（不影响存量）
         try:

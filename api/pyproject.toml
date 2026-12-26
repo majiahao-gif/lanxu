@@ -1,7 +1,7 @@
 [project]
 name = "comet-api"
 version = "0.1.0"
-description = "彗记 Comet — 个人 AI 知识库与记忆助手 后端"
+description = "澜序 Lantrace — 个人 AI 知识库与记忆助手 后端"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
@@ -46,12 +46,11 @@ dependencies = [
     "langchain-core>=1.4.0",
     "langchain-mcp-adapters>=0.2.2",
     "json-repair>=0.60.1",
-    # ===== 评测：HuggingFace datasets（仅 eval/ 用到，但放主依赖便于 uv 同步） =====
-    "datasets>=3.2.0",
 ]
 
 [dependency-groups]
 dev = [
+    "pytest>=8.3,<10",
     "ruff==0.8.4",
 ]
 

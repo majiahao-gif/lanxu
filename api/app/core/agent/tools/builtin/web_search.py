@@ -42,7 +42,7 @@ async def _build(ctx: ToolBuildContext) -> StructuredTool | None:
         except Exception as e:
             logger.warning("联网搜索失败: %s", e)
             stats_holder[KEY] = {"web_count": 0, "provider": provider}
-            return f"联网搜索失败：{e}"
+            raise
         # 统计：按结果块数 [1] [2] ... 推断网页数；空返回则记 0
         import re
 

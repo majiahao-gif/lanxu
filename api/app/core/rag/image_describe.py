@@ -1,4 +1,5 @@
 """图片多模态理解：生成详细描述 + OCR 文字 + 物体 + 场景。"""
+
 import base64
 
 from app.core.llm.client import LLMClient
@@ -29,9 +30,7 @@ def guess_mime(file_ext: str) -> str:
     return _EXT_MIME.get(file_ext.lower(), "image/jpeg")
 
 
-async def describe_image(
-    client: LLMClient, content: bytes, file_ext: str
-) -> dict:
+async def describe_image(client: LLMClient, content: bytes, file_ext: str) -> dict:
     """调多模态模型理解图片，返回 {description, ocr_text, objects, scene}。
 
     大图先压缩（缩放 + 重编码），避免 base64 过大触发多模态接口 400/超限。

@@ -17,6 +17,11 @@ export interface Conversation {
 }
 
 export interface Citation {
+  chunk_id?: string
+  position?: string
+  version?: string
+  hop?: number
+  via?: string
   source_id: string
   source_type: string | null
   doc_name: string | null

@@ -2,6 +2,7 @@
 
 支持 PDF / Word(docx) / Markdown / 纯文本 / HTML。
 """
+
 import io
 
 import chardet

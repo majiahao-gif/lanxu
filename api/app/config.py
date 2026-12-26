@@ -10,7 +10,7 @@ class Settings(BaseSettings):
     )
 
     # 应用
-    app_name: str = "Comet"
+    app_name: str = "Lantrace"
     app_env: str = "development"
     app_debug: bool = True
     app_host: str = "0.0.0.0"
@@ -31,8 +31,8 @@ class Settings(BaseSettings):
     postgres_password: str = "comet"
     postgres_db: str = "comet"
     # PG 连接池
-    db_pool_size: int = 10
-    db_max_overflow: int = 20
+    db_pool_size: int = 16
+    db_max_overflow: int = 0
     db_pool_timeout: int = 30  # 取连接超时（秒）
     db_pool_recycle: int = 1800  # 连接回收（秒），防被 DB 端断开
     db_pool_pre_ping: bool = True  # 取连接前 ping，剔除失效连接
@@ -150,7 +150,7 @@ class Settings(BaseSettings):
     # 定时任务执行（单次研究的整体硬超时，防卡死任务长期占住 worker；跨平台用 asyncio.wait_for）
     research_task_timeout: int = 900  # 单次定时研究整体超时（秒）
     # 定时任务完成后推送通知用的站点地址（拼报告链接）
-    notify_site_url: str = "https://cometxrzs.top"
+    notify_site_url: str = "http://127.0.0.1:5188"
 
     # ── V0.0.5 ② Verifier Loop（Loop Engineering 落地）──
     # 是否启用 Verifier Loop。关闭时 research engine 跳过质量复核环节,行为与之前完全一致。

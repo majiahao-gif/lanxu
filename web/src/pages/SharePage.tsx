@@ -4,7 +4,7 @@ import { Spin, Result, Button } from 'antd'
 import MarkdownMessage from '@/components/MarkdownMessage'
 import { shareApi, type SharePublic } from '@/api/shares'
 import { splitBubbles, hasBubbleSep } from '@/pages/chat/types'
-import logo from '@/images/logo.png'
+const logo = '/lantrace.svg'
 
 // 对话分享公开查看页（无需登录）：只读渲染快照消息。
 export default function SharePage() {
@@ -40,7 +40,7 @@ export default function SharePage() {
           subTitle={error || '该分享链接不存在、已取消或已过期'}
           extra={
             <Button type="primary" onClick={() => navigate('/')}>
-              去彗记看看
+              去澜序看看
             </Button>
           }
         />
@@ -52,10 +52,10 @@ export default function SharePage() {
     <div className="share-page">
       <div className="share-container">
         <div className="share-header">
-          <img src={logo} alt="彗记" className="share-logo" />
+          <img src={logo} alt="澜序" className="share-logo" />
           <div>
             <div className="share-title">{data.title}</div>
-            <div className="share-sub">来自彗记 Comet 的对话分享</div>
+            <div className="share-sub">来自澜序 Lantrace 的对话分享</div>
           </div>
         </div>
 
@@ -123,7 +123,7 @@ export default function SharePage() {
 
         <div className="share-footer">
           <span>本页内容由用户分享 · 由</span>
-          <a onClick={() => navigate('/')}> 彗记 Comet </a>
+          <a onClick={() => navigate('/')}> 澜序 Lantrace </a>
           <span>生成</span>
         </div>
       </div>

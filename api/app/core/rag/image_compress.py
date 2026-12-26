@@ -3,6 +3,7 @@
 多模态接口对单图 base64 体积有限制，原图过大（手机拍摄常见 5~20MB）会触发 400。
 压缩仅用于送模型，不影响原图存储。
 """
+
 import io
 
 from app.core.logging import get_logger

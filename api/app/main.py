@@ -45,8 +45,23 @@ async def lifespan(_: FastAPI):
         await get_recorder().start()
     except Exception as e:
         logger.warning("Tracing 落库器启动失败（稍后可重试）: %s", e)
+    # Keep optional model warmup off the HTTP event loop.
+    import asyncio
+    from app.core.rag import lan_models, local_search
+
+    async def warmup():
+        if lan_models.enabled():
+            try:
+                await local_search.infer(lan_models.encode, ["检索预热"])
+                from app.core.rag import rank_accel
+                await rank_accel.score("资料", ["本地资料"],local_search.infer)
+            except Exception as exc:
+                logger.warning("本地检索模型预热失败: %s",type(exc).__name__)
+
+    warm = asyncio.create_task(warmup())
     logger.info("%s 启动完成", settings.app_name)
     yield
+    await warm
     # 关闭:先停 Tracing 落库器,把残留 span 排空
     try:
         await get_recorder().stop()
@@ -54,6 +69,10 @@ async def lifespan(_: FastAPI):
         logger.warning("Tracing 落库器关闭异常: %s", e)
     # 关闭：释放长连接 / 连接池
     await postgres.close()
+    from app.core.llm.client import close_llm_client
+    from app.core.rag import rank_accel
+    await rank_accel.close()
+    await close_llm_client()
     await elastic.close()
     await neo4j.close()
     await redis.close()
@@ -63,7 +82,7 @@ async def lifespan(_: FastAPI):
 def create_app() -> FastAPI:
     app = FastAPI(
         title=f"{settings.app_name} API",
-        description="彗记 Comet — 个人 AI 知识库与记忆助手",
+        description="澜序 Lantrace — 个人知识库与科研助手",
         version="0.1.0",
         lifespan=lifespan,
     )

@@ -4,6 +4,7 @@
 每个任务用任务级 DB 引擎（NullPool）避免事件循环绑定问题。
 """
 import asyncio
+from app.db.resources import run_task
 import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -78,5 +79,5 @@ async def _extract(session: AsyncSession, mem_uuid: uuid.UUID) -> None:
 @celery_app.task(name="app.tasks.memory.extract_memory")
 def extract_memory_task(memory_id: str) -> str:
     """记忆萃取的 Celery 任务入口。"""
-    asyncio.run(_run(memory_id))
+    run_task(_run(memory_id))
     return memory_id

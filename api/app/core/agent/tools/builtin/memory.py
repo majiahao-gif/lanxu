@@ -19,6 +19,9 @@ async def _build(ctx: ToolBuildContext) -> StructuredTool:
     stats_holder = ctx.stats_holder
 
     async def _run(query: str) -> str:
+        from app.core.memory import timeline
+        if (await timeline.authorized(user_id)) is not None:
+            return await timeline.prompt(user_id,query) or "没有已授权的相关明示记录。"
         embed_client = embed_holder.get("embedding")
         if embed_client is None:
             from app.core.llm.resolver import get_client_for_type

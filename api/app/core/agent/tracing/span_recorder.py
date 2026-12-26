@@ -45,6 +45,7 @@ class SpanRecorder:
     """
 
     def __init__(self) -> None:
+        self.dropped = 0
         self._queue: asyncio.Queue[_SpanEvent] = asyncio.Queue(
             maxsize=settings.tracing_queue_maxsize
         )
@@ -107,6 +108,7 @@ class SpanRecorder:
             # 丢一条最旧的,再放新的
             try:
                 _ = self._queue.get_nowait()
+                self.dropped += 1
                 self._queue.task_done()
                 logger.warning(
                     "SpanRecorder 队列已满(max=%d),丢弃最旧 span 以容纳新数据",
@@ -114,6 +116,7 @@ class SpanRecorder:
                 )
                 self._queue.put_nowait(ev)
             except (asyncio.QueueEmpty, asyncio.QueueFull):
+                self.dropped += 1
                 logger.warning("SpanRecorder 入队失败,事件被丢弃: %s", ev.kind)
 
     # ── 内部:消费循环 ──
@@ -145,10 +148,11 @@ class SpanRecorder:
                     try:
                         await self._flush(batch)
                     except Exception as e:
+                        self.dropped+=len(batch)
                         logger.warning(
                             "SpanRecorder flush 失败,本批 %d 条丢弃: %s",
                             len(batch),
-                            e,
+                            type(e).__name__,
                         )
                     finally:
                         # 无论成败都 task_done,让 queue.join() 能解
@@ -167,7 +171,11 @@ class SpanRecorder:
             for ev in events:
                 if ev.kind == "trace_create" and ev.trace:
                     session.add(_trace_to_orm(ev.trace))
-                elif ev.kind == "span_create" and ev.span:
+            # The ORM has no parent relationship configured. Explicitly flush
+            # trace roots before the FK-constrained children in the same transaction.
+            await session.flush()
+            for ev in events:
+                if ev.kind == "span_create" and ev.span:
                     session.add(_span_to_orm(ev.span))
                 elif ev.kind == "trace_update" and ev.trace:
                     await _update_trace(session, ev.trace)
@@ -177,6 +185,10 @@ class SpanRecorder:
 
 # ── ORM 映射 ──
 
+def _private_fields(values):
+    if not isinstance(values,dict):return {}
+    return {k:v for k,v in values.items() if isinstance(v,(bool,int,float))}
+
 def _trace_to_orm(t: TraceRecord) -> AgentTrace:
     return AgentTrace(
         id=t.trace_id,
@@ -184,10 +196,10 @@ def _trace_to_orm(t: TraceRecord) -> AgentTrace:
         user_id=t.user_id,
         task_type=t.task_type,
         task_id=t.task_id,
-        task_name=t.task_name,
+        task_name="会话" if t.task_type=="chat" else t.task_name,
         root_span_id=t.root_span_id,
         status=t.status,
-        error_message=t.error_message,
+        error_message="failed" if t.error_message else None,
         started_at=t.started_at,
         finished_at=t.finished_at,
         duration_ms=t.duration_ms,
@@ -197,7 +209,7 @@ def _trace_to_orm(t: TraceRecord) -> AgentTrace:
         total_cost_cny=t.total_cost_cny,
         models_used=t.models_used,
         loop_run_id=t.loop_run_id,
-        attributes=t.attributes,
+        attributes=_private_fields(t.attributes),
     )
 
 
@@ -210,7 +222,7 @@ def _span_to_orm(s: SpanRecord) -> AgentSpan:
         span_type=s.span_type,
         name=s.name,
         status=s.status,
-        error_message=s.error_message,
+        error_message="failed" if s.error_message else None,
         started_at=s.started_at,
         finished_at=s.finished_at,
         duration_ms=s.duration_ms,
@@ -219,8 +231,8 @@ def _span_to_orm(s: SpanRecord) -> AgentSpan:
         output_tokens=s.output_tokens,
         cached_tokens=s.cached_tokens,
         cost_cny=s.cost_cny,
-        payload=s.payload,
-        attributes=s.attributes,
+        payload=_private_fields(s.payload),
+        attributes=_private_fields(s.attributes),
         iteration_id=s.iteration_id,
     )
 
@@ -232,7 +244,7 @@ async def _update_trace(session, t: TraceRecord) -> None:
         .where(AgentTrace.trace_id == t.trace_id)
         .values(
             status=t.status,
-            error_message=t.error_message,
+            error_message="failed" if t.error_message else None,
             finished_at=t.finished_at,
             duration_ms=t.duration_ms,
             total_input_tokens=t.total_input_tokens,

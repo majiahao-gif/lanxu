@@ -1,5 +1,9 @@
 """comet_chunks 索引的写入与删除。"""
+
 import uuid
+import asyncio
+from app.core.rag.local_search import version, infer
+from app.core.rag import lan_models
 from datetime import datetime, timezone
 
 from elasticsearch import helpers
@@ -46,42 +50,57 @@ def build_chunk_doc(
     }
 
 
-async def bulk_index(docs: list[dict]) -> int:
+async def bulk_index(docs: list[dict], *, lexical_first=False) -> int:
     """批量写入 chunk 文档，返回成功条数。"""
     if not docs:
         return 0
     es = get_es()
+    targets = [
+        d["_source"]
+        for d in docs
+        if d["_source"]["chunk_type"] == "child" and "lan_zh_v1" not in d["_source"]
+    ]
+    if not lexical_first and targets and lan_models.enabled():
+        for start in range(0, len(targets), 32):
+            batch = targets[start : start + 32]
+            vectors = await infer(lan_models.encode, [d["content"] for d in batch])
+            for d, vec in zip(batch, vectors, strict=True):
+                d["lan_zh_v1"] = vec
     success, _ = await helpers.async_bulk(es, docs)
     await es.indices.refresh(index=CHUNKS_INDEX)
     logger.info("ES 批量写入 %d 条 chunk", success)
+    for owner in {d["_source"]["user_id"] for d in docs}:
+        await version(owner, bump=True)
     return success
 
 
 async def delete_by_source(user_id: str, source_id: str) -> int:
     """删除某来源（文档/图片）的所有 chunk。删除文档时同步清理。"""
     es = get_es()
-    resp = await es.delete_by_query(
-        index=CHUNKS_INDEX,
-        body={
-            "query": {
-                "bool": {
-                    "filter": [
-                        {"term": {"user_id": user_id}},
-                        {"term": {"source_id": source_id}},
-                    ]
-                }
-            }
-        },
-        refresh=True,
-    )
-    deleted = resp.get("deleted", 0)
-    logger.info("ES 删除 source=%s 的 %d 条 chunk", source_id, deleted)
-    return deleted
+    filters = [{"term": {"user_id": user_id}}, {"term": {"source_id": source_id}}]
+    deleted = 0
+    try:
+        # A concurrent vector-only update may change the sequence number after
+        # delete_by_query takes its snapshot. Never acknowledge a partial delete.
+        for attempt in range(4):
+            resp = await es.delete_by_query(
+                index=CHUNKS_INDEX,
+                body={"query": {"bool": {"filter": filters}}},
+                refresh=True,
+                conflicts="proceed",
+            )
+            deleted += resp.get("deleted", 0)
+            if resp.get("timed_out") or resp.get("failures"):
+                raise RuntimeError("incomplete delete")
+            if not resp.get("version_conflicts"):
+                return deleted
+            await asyncio.sleep(0.05 * 2**attempt)
+        raise RuntimeError("concurrent modification during deletion")
+    finally:
+        await version(user_id, bump=True)
 
 
-async def update_tags_by_source(
-    user_id: str, source_id: str, tags: list[str]
-) -> None:
+async def update_tags_by_source(user_id: str, source_id: str, tags: list[str]) -> None:
     """更新某来源所有 chunk 的 tags（AI 分类后回写）。"""
     es = get_es()
     await es.update_by_query(
@@ -102,6 +121,7 @@ async def update_tags_by_source(
         },
         refresh=True,
     )
+    await version(user_id, bump=True)
 
 
 async def update_kb_by_source(user_id: str, source_id: str, kb_id: str) -> None:
@@ -125,6 +145,7 @@ async def update_kb_by_source(user_id: str, source_id: str, kb_id: str) -> None:
         },
         refresh=True,
     )
+    await version(user_id, bump=True)
 
 
 async def backfill_kb_id(user_id: str, kb_id: str) -> int:
@@ -146,6 +167,7 @@ async def backfill_kb_id(user_id: str, kb_id: str) -> int:
         },
         refresh=True,
     )
+    await version(user_id, bump=True)
     updated = resp.get("updated", 0)
     logger.info("ES 回填 user=%s 缺失 kb_id 的 %d 条 chunk", user_id, updated)
     return updated

@@ -5571,3 +5571,11 @@ body {
 .ant-drawer-header-title {
   min-width: 0;
 }
+
+/* Lantrace local identity */
+.applogin {background:#eef5f6}
+.applogin-bg {background:radial-gradient(70% 80% at 6% 0%,#d2f3eb,transparent),radial-gradient(62% 80% at 100% 100%,#cee4f1,transparent)}
+.applogin-logo {box-shadow:0 8px 20px #0d3b5028}
+.applogin .ant-btn-primary {background:#09685f !important}
+.applogin .ant-tabs-tab-active .ant-tabs-tab-btn {color:#09685f !important}
+.applogin .ant-tabs-ink-bar {background:#0d8278}

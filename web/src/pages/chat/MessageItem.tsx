@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Button, Space, Tag, Tooltip, message as antdMessage } from 'antd'
+import client from "@/api/client"
+import { Button, Modal, Space, Tag, Tooltip, message as antdMessage } from 'antd'
 import {
   CopyOutlined,
   DislikeFilled,
@@ -296,9 +297,17 @@ export default function MessageItem({
               <Space size={[4, 4]} wrap style={{ marginBottom: 4 }}>
                 <span style={{ fontSize: 12, color: '#667085' }}>引用：</span>
                 {msg.citations.map((c, i) => (
-                  <Tag key={i} color="default">
-                    {c.source_type === 'image' ? '🖼️' : '📄'} {c.doc_name || c.source_id}
-                  </Tag>
+                  c.chunk_id && c.source_type==='document' ?
+                  <Button key={i} type="link" size="small" onClick={async()=>{
+                    try{
+                      const {data}=await client.get<unknown,{data:{content:string;context?:string;position?:string;version?:string}}>('/evidence/source/'+encodeURIComponent(c.source_id)+'/'+encodeURIComponent(c.chunk_id!))
+                      if(c.version&&data.version&&c.version!==data.version)throw Error('原文版本已变化，请重新检索')
+                      Modal.info({title:c.doc_name||'引用原文',width:680,content:<div>
+                        <p>{data.position} · {c.chunk_id}</p><p style={{whiteSpace:'pre-wrap'}}>{data.content}</p>
+                        {data.context&&<details><summary>上下文</summary><p style={{whiteSpace:'pre-wrap'}}>{data.context}</p></details>}</div>})
+                    }catch(e){antdMessage.warning((e as Error).message)}
+                  }}>{c.doc_name||c.source_id} · {c.position||i+1}{c.hop!=null?' · 第'+(c.hop+1)+'轮':''}</Button>
+                  : <Tag key={i} color="default">{c.doc_name || c.source_id}</Tag>
                 ))}
               </Space>
             )}

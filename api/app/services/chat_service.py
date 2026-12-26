@@ -148,7 +148,7 @@ class ChatService:
         title = body.message.strip()[:20] or "新对话"
         return await self.conv_repo.create(Conversation(user_id=user_id, title=title))
 
-    async def _history_messages(self, conv_id: uuid.UUID) -> list:
+    async def _history_messages(self, conv_id: uuid.UUID, after=None) -> list:
         """历史消息转 LangChain 消息（不含 system 与当前问题）。
 
         当前问题会在主流程单独追加，故这里丢弃末尾那条 user 消息（即本轮刚落库的提问），
@@ -158,6 +158,7 @@ class ChatService:
         """
         out: list = []
         history = await self.msg_repo.recent_history(conv_id, MAX_HISTORY_TURNS)
+        if after:history=[msg for msg in history if msg.created_at>after]
         # 丢弃末尾连续的 user 消息（本轮提问），它由主流程单独追加
         while history and history[-1].role == ROLE_USER:
             history.pop()
@@ -616,7 +617,9 @@ class ChatService:
                     )
                     await svc.conv_repo.touch(conv_id)
                     # 副作用（失败不影响）：记忆萃取派发 / 图片入库 / 情绪分析
-                    await svc._dispatch_memory(user_id, user_text)
+                    from app.core.memory import timeline
+                    if body.enable_memory is not False and await timeline.authorized(user_id) is None:
+                        await svc._dispatch_memory(user_id, user_text)
                     if body.image_keys:
                         await svc._ingest_chat_images(user_id, body.image_keys)
                     if not skip_user_message:
@@ -664,6 +667,30 @@ class ChatService:
         skill = None
         if body.skill_id:
             skill = await self.skill_repo.get(user_id, body.skill_id)
+        from re import match as match_memory
+        if not skill and not attachments and not body.image_keys and match_memory(
+                r"^\s*(?:查询|查看|核对)?(?:我的)?(?:长期记忆|个人记忆)[：:]",user_text):
+            from app.core.memory import timeline
+            from app.core.agent.tools.registry import _enabled_map
+            memory_mode=await timeline.authorized(user_id)
+            overrides,_=await self._tool_scope(user_id,body,skill)
+            allowed=overrides.get("memory_search",(await _enabled_map(self.session,user_id)).get("memory_search",False))
+            if (memory_mode is True and body.enable_memory is not False and
+                (agent is None or agent.enable_memory) and allowed):
+                q=user_text.split("：",1)[-1] if "：" in user_text else user_text.split(":",1)[-1]
+                yield {"type":"tool_start","tool":"memory_search","query":q}
+                summary=await timeline.prompt(user_id,q)
+                if summary:
+                    yield {"type":"tool_result","tool":"memory_search","query":q,"status":"success",
+                           "text":"已核对本人明示记录","stats":{"explicit":True}}
+                    yield {"type":"token","text":summary.split("\n",1)[-1]}
+                else:
+                    yield {"type":"tool_result","tool":"memory_search","query":q,"status":"success",
+                           "text":"当前没有匹配的明示记录","stats":{"explicit":False}}
+                    yield {"type":"token","text":"没有可核实的本人记录，请补充主题或日期。"}
+                return
+            yield {"type":"token","text":"长期记忆未开启或本轮未授权，无法核对个人记录。"}
+            return
         model, config = await build_default_chat_model(
             self.session, user_id, temperature=temperature, streaming=True
         )
@@ -673,6 +700,15 @@ class ChatService:
 
         from app.core.agent.context_hint import current_context_block
 
+        from app.core.memory import timeline
+        try:
+            memory_mode=await timeline.authorized(user_id)
+            history_cutoff=await timeline.cutoff(user_id) if memory_mode is not None else None
+        except Exception:
+            # Graph outages cannot restore legacy history or a deleted fact.
+            from datetime import datetime, timezone
+            memory_mode=False
+            history_cutoff=datetime.now(timezone.utc)
         async def _assemble_prompt(has_tools: bool) -> str:
             """组装 system prompt：人设/技能 + 时效引导 + 主动召回 + 跨会话 + 真人模式。
 
@@ -683,11 +719,13 @@ class ChatService:
             sp = (
                 base_prompt + "\n\n" + current_context_block(with_tool_hint=has_tools)
             ).strip()
-            if agent is None or agent.enable_active_recall:
-                recall = await self._recall_lagged(user_id, user_text)
+            from app.core.memory import timeline
+            if memory_mode is not False and body.enable_memory is not False and (agent is None or (agent.enable_active_recall and agent.enable_memory)):
+                recall = (await timeline.prompt(user_id,user_text) if memory_mode is True
+                          else await self._recall_lagged(user_id, user_text))
                 if recall:
                     sp = (sp + "\n\n" + recall).strip()
-            if agent is not None and agent.enable_cross_session:
+            if memory_mode is None and body.enable_memory is not False and agent is not None and agent.enable_cross_session:
                 cross = await self._cross_session_context(user_id, conv.id)
                 if cross:
                     sp = (sp + "\n\n" + cross).strip()
@@ -697,7 +735,7 @@ class ChatService:
                 sp = (sp + "\n\n" + render_agent_prompt("human_style.jinja2")).strip()
             return sp
 
-        history = await self._history_messages(conv.id)
+        history = await self._history_messages(conv.id, history_cutoff)
 
         if body.image_keys:
             # 多模态输入：用多模态模型看图回答（不走工具编排，无需 MCP 会话）
@@ -715,9 +753,24 @@ class ChatService:
         # 进程内缓存、不预握手，只有模型真正调用某个 MCP 工具时才连接——闲聊/只用内置工具
         # 的轮次零 MCP 握手，大幅降低首字延迟。
         overrides, kb_ids = await self._tool_scope(user_id, body, skill)
+        if memory_mode is False or body.enable_memory is False:overrides["memory_search"]=False
         tools = await build_enabled_tools(
             self.session, user_id, citations, overrides, stats_holder, kb_ids
         )
+        from app.core.agent.grounded import explicit_question, grounded, choose_document_tool
+        question = explicit_question(user_text)
+        eligible = not attachments and not skill and not supports_function_call(config)
+        if eligible:
+            # Avoid retaining the read transaction through slow tool selection.
+            await self.session.close()
+        if eligible and not question:
+            question = await choose_document_tool(model,tools,user_text)
+        if question and eligible:
+            async for event in grounded(model, tools, question, user_text, stats_holder, citations, base_prompt, self.session):
+                yield event
+            if citations:
+                yield {"type":"citation","citations":citations}
+            return
         system_prompt = await _assemble_prompt(has_tools=bool(tools))
         if not tools:
             # 无工具：纯流式（仍包一层 llm_call span，保证「执行轨迹」有内容：模型/耗时/token）

@@ -16,12 +16,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 # 先装依赖（利用缓存层）
 COPY pyproject.toml uv.lock* ./
-RUN uv sync --no-install-project --no-dev
+RUN uv sync --frozen --no-install-project --no-dev
 
 COPY . .
 
 # 把 venv 加入 PATH，后续命令直接用 uvicorn/celery
 ENV PATH="/app/.venv/bin:$PATH"
+
+RUN python -c "import tiktoken; tiktoken.get_encoding('cl100k_base')"
 
 EXPOSE 8000
 

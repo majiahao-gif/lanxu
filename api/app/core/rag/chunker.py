@@ -3,6 +3,7 @@
 父块（~1024 token）提供上下文，子块（~256 token，10% 重叠）用于向量召回。
 按中英文句子边界切分后合并到目标 token 数。
 """
+
 import re
 
 import tiktoken
@@ -78,8 +79,6 @@ def chunk_parent_child(text: str) -> list[ParentChunk]:
     for pc in parent_contents:
         parent = ParentChunk(pc)
         child_sents = _split_sentences(pc)
-        parent.children = _merge_to_chunks(
-            child_sents, CHILD_CHUNK_TOKENS, CHILD_OVERLAP_RATIO
-        )
+        parent.children = _merge_to_chunks(child_sents, CHILD_CHUNK_TOKENS, CHILD_OVERLAP_RATIO)
         result.append(parent)
     return result

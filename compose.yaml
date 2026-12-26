@@ -1,0 +1,101 @@
+name: lantrace-showcase
+x-backend: &backend
+  build: ./api
+  env_file: .env
+  environment:
+    APP_NAME: Lantrace
+    APP_DEBUG: "false"
+    POSTGRES_HOST: postgres
+    ES_HOST: http://elasticsearch:9200
+    NEO4J_URI: bolt://neo4j:7687
+    REDIS_URL: redis://redis:6379/0
+    CELERY_BROKER_URL: redis://redis:6379/1
+    CELERY_RESULT_BACKEND: redis://redis:6379/2
+    CORS_ORIGINS: http://127.0.0.1:5188
+  volumes:
+    - uploads:/app/storage
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: comet
+      POSTGRES_DB: comet
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run python init_env.py first}
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "comet"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  elasticsearch:
+    build: ./docker/es
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      ES_JAVA_OPTS: "-Xms512m -Xmx512m"
+    volumes:
+      - es-data:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:9200"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+  neo4j:
+    image: neo4j:5.26
+    environment:
+      NEO4J_AUTH: neo4j/${NEO4J_PASSWORD:?Run python init_env.py first}
+      NEO4J_server_memory_heap_max__size: 512M
+      NEO4J_server_memory_pagecache_size: 256M
+    volumes:
+      - graph-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:7474 >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 25
+  redis:
+    image: redis:7-alpine
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+  api:
+    <<: *backend
+    depends_on:
+      postgres: {condition: service_healthy}
+      elasticsearch: {condition: service_healthy}
+      neo4j: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    ports:
+      - "127.0.0.1:18021:8000"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 24
+  worker:
+    <<: *backend
+    depends_on:
+      api: {condition: service_healthy}
+    command: celery -A app.celery_app.celery_app worker -l warning -Q default,parse,memory,research,beat --pool=threads --concurrency=4 --prefetch-multiplier=1
+  scheduler:
+    <<: *backend
+    depends_on:
+      api: {condition: service_healthy}
+    command: celery -A app.celery_app.celery_app beat -l warning
+  web:
+    build: ./web
+    depends_on:
+      api: {condition: service_healthy}
+    ports:
+      - "127.0.0.1:5188:80"
+volumes:
+  pg-data:
+  es-data:
+  graph-data:
+  redis-data:
+  uploads:

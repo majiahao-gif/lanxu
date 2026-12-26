@@ -1,31 +1,33 @@
+import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import MainLayout from './layouts/MainLayout'
-import HomePage from './pages/HomePage'
 import LoginPage from './pages/LoginPage'
-import ModelConfigPage from './pages/ModelConfigPage'
-import KnowledgeBasePage from './pages/KnowledgeBasePage'
-import KnowledgeDetailPage from './pages/KnowledgeDetailPage'
-import ImagePage from './pages/ImagePage'
-import MemoryPage from './pages/MemoryPage'
-import GraphPage from './pages/GraphPage'
-import MusicLibraryPage from './pages/MusicLibraryPage'
-import ChatPage from './pages/ChatPage'
-import GroupChatPage from './pages/GroupChatPage'
-import ResearchPage from './pages/ResearchPage'
-import AgentTaskPage from './pages/AgentTaskPage'
-import NotifyChannelPage from './pages/NotifyChannelPage'
-import AgentConfigPage from './pages/AgentConfigPage'
-import SkillPage from './pages/SkillPage'
-import ToolConfigPage from './pages/ToolConfigPage'
-import SearchPage from './pages/SearchPage'
-import FavoritesPage from './pages/FavoritesPage'
-import ProfilePage from './pages/ProfilePage'
-import SharePage from './pages/SharePage'
-import ReportSharePage from './pages/ReportSharePage'
-import JoinGroupPage from './pages/JoinGroupPage'
-import TracesPage from './pages/TracesPage'
 import RequireAuth from './components/RequireAuth'
 import ErrorBoundary from './components/ErrorBoundary'
+
+const HomePage = lazy(() => import('./pages/HomePage'))
+const ModelConfigPage = lazy(() => import('./pages/ModelConfigPage'))
+const KnowledgeBasePage = lazy(() => import('./pages/KnowledgeBasePage'))
+const KnowledgeDetailPage = lazy(() => import('./pages/KnowledgeDetailPage'))
+const ImagePage = lazy(() => import('./pages/ImagePage'))
+const ChatPage = lazy(() => import('./pages/ChatPage'))
+const GroupChatPage = lazy(() => import('./pages/GroupChatPage'))
+const AgentTaskPage = lazy(() => import('./pages/AgentTaskPage'))
+const NotifyChannelPage = lazy(() => import('./pages/NotifyChannelPage'))
+const AgentConfigPage = lazy(() => import('./pages/AgentConfigPage'))
+const SkillPage = lazy(() => import('./pages/SkillPage'))
+const ToolConfigPage = lazy(() => import('./pages/ToolConfigPage'))
+const SearchPage = lazy(() => import('./pages/SearchPage'))
+const FavoritesPage = lazy(() => import('./pages/FavoritesPage'))
+const ProfilePage = lazy(() => import('./pages/ProfilePage'))
+const SharePage = lazy(() => import('./pages/SharePage'))
+const ReportSharePage = lazy(() => import('./pages/ReportSharePage'))
+const JoinGroupPage = lazy(() => import('./pages/JoinGroupPage'))
+const LifePage = lazy(() => import("./pages/LifePage"))
+const GraphPage = lazy(() => import('./pages/GraphPage'))
+const MemoryPage = lazy(() => import('./pages/MemoryPage'))
+const ResearchPage = lazy(() => import('./pages/ResearchPage'))
+const TracesPage = lazy(() => import('./pages/TracesPage'))
 
 // 阶段1：登录页 + 路由守卫；主布局需登录后访问
 export default function App() {
@@ -34,9 +36,9 @@ export default function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
-          <Route path="/s/:token" element={<SharePage />} />
-          <Route path="/r/:token" element={<ReportSharePage />} />
-          <Route path="/groups/join/:code" element={<JoinGroupPage />} />
+          <Route path="/s/:token" element={<Suspense fallback={<div role="status">加载中…</div>}><SharePage /></Suspense>} />
+          <Route path="/r/:token" element={<Suspense fallback={<div role="status">加载中…</div>}><ReportSharePage /></Suspense>} />
+          <Route path="/groups/join/:code" element={<Suspense fallback={<div role="status">加载中…</div>}><JoinGroupPage /></Suspense>} />
           <Route
             path="/"
             element={
@@ -45,26 +47,27 @@ export default function App() {
               </RequireAuth>
             }
           >
-            <Route index element={<HomePage />} />
-            <Route path="chat" element={<ChatPage />} />
-            <Route path="group-chat" element={<GroupChatPage />} />
-            <Route path="research" element={<ResearchPage />} />
-            <Route path="agent-tasks" element={<AgentTaskPage />} />
-            <Route path="knowledge" element={<KnowledgeBasePage />} />
-            <Route path="knowledge-bases/:kbId" element={<KnowledgeDetailPage />} />
-            <Route path="images" element={<ImagePage />} />
-            <Route path="memory" element={<MemoryPage />} />
-            <Route path="graph" element={<GraphPage />} />
-            <Route path="music" element={<MusicLibraryPage />} />
-            <Route path="search" element={<SearchPage />} />
-            <Route path="favorites" element={<FavoritesPage />} />
-            <Route path="traces" element={<TracesPage />} />
-            <Route path="profile" element={<ProfilePage />} />
-            <Route path="settings/models" element={<ModelConfigPage />} />
-            <Route path="settings/agent" element={<AgentConfigPage />} />
-            <Route path="settings/skills" element={<SkillPage />} />
-            <Route path="settings/tools" element={<ToolConfigPage />} />
-            <Route path="settings/notify" element={<NotifyChannelPage />} />
+            <Route index element={<Navigate to="/life" replace />} />
+            <Route path="overview" element={<Suspense fallback={<div role="status">加载中…</div>}><HomePage /></Suspense>} />
+            <Route path="life" element={<Suspense fallback={<div>正在加载工作台…</div>}><LifePage /></Suspense>} />
+            <Route path="chat" element={<Suspense fallback={<div role="status">加载中…</div>}><ChatPage /></Suspense>} />
+            <Route path="group-chat" element={<Suspense fallback={<div role="status">加载中…</div>}><GroupChatPage /></Suspense>} />
+            <Route path="research" element={<Suspense fallback={<div role="status">加载中…</div>}><ResearchPage /></Suspense>} />
+            <Route path="agent-tasks" element={<Suspense fallback={<div role="status">加载中…</div>}><AgentTaskPage /></Suspense>} />
+            <Route path="knowledge" element={<Suspense fallback={<div role="status">加载中…</div>}><KnowledgeBasePage /></Suspense>} />
+            <Route path="knowledge-bases/:kbId" element={<Suspense fallback={<div role="status">加载中…</div>}><KnowledgeDetailPage /></Suspense>} />
+            <Route path="images" element={<Suspense fallback={<div role="status">加载中…</div>}><ImagePage /></Suspense>} />
+            <Route path="memory" element={<Suspense fallback={<div role="status">加载中…</div>}><MemoryPage /></Suspense>} />
+            <Route path="graph" element={<Suspense fallback={<div role="status">加载中…</div>}><GraphPage /></Suspense>} />
+            <Route path="search" element={<Suspense fallback={<div role="status">加载中…</div>}><SearchPage /></Suspense>} />
+            <Route path="favorites" element={<Suspense fallback={<div role="status">加载中…</div>}><FavoritesPage /></Suspense>} />
+            <Route path="traces" element={<Suspense fallback={<div role="status">加载中…</div>}><TracesPage /></Suspense>} />
+            <Route path="profile" element={<Suspense fallback={<div role="status">加载中…</div>}><ProfilePage /></Suspense>} />
+            <Route path="settings/models" element={<Suspense fallback={<div role="status">加载中…</div>}><ModelConfigPage /></Suspense>} />
+            <Route path="settings/agent" element={<Suspense fallback={<div role="status">加载中…</div>}><AgentConfigPage /></Suspense>} />
+            <Route path="settings/skills" element={<Suspense fallback={<div role="status">加载中…</div>}><SkillPage /></Suspense>} />
+            <Route path="settings/tools" element={<Suspense fallback={<div role="status">加载中…</div>}><ToolConfigPage /></Suspense>} />
+            <Route path="settings/notify" element={<Suspense fallback={<div role="status">加载中…</div>}><NotifyChannelPage /></Suspense>} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

@@ -1,4 +1,5 @@
 """网页正文抓取（含 SSRF 防护）。"""
+
 import ipaddress
 import socket
 from urllib.parse import urlparse
@@ -28,13 +29,7 @@ def _is_safe_url(url: str) -> bool:
             ip = ipaddress.ip_address(ip_str)
         except ValueError:
             continue
-        if (
-            ip.is_private
-            or ip.is_loopback
-            or ip.is_link_local
-            or ip.is_reserved
-            or ip.is_multicast
-        ):
+        if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast:
             return False
     return True
 

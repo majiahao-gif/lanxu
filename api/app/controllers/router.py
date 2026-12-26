@@ -6,6 +6,7 @@ conversation / chat / memory / search / favorite / dashboard / task。
 from fastapi import APIRouter
 
 from app.controllers import (
+    evidence_controller,
     agent_config_controller,
     agent_persona_controller,
     agent_task_controller,
@@ -24,7 +25,6 @@ from app.controllers import (
     mcp_controller,
     memory_controller,
     model_config_controller,
-    music_controller,
     notify_controller,
     persona_group_controller,
     research_controller,
@@ -35,7 +35,9 @@ from app.controllers import (
     trace_controller,
 )
 
+from app.controllers import life
 api_router = APIRouter(prefix="/api")
+api_router.include_router(life.router)
 api_router.include_router(health_controller.router)
 api_router.include_router(auth_controller.router)
 api_router.include_router(model_config_controller.router)
@@ -53,10 +55,10 @@ api_router.include_router(persona_group_controller.router)
 api_router.include_router(mcp_controller.router)
 api_router.include_router(tool_controller.router)
 api_router.include_router(search_controller.router)
+api_router.include_router(evidence_controller.router)
 api_router.include_router(favorite_controller.router)
 api_router.include_router(dashboard_controller.router)
 api_router.include_router(emotion_controller.router)
-api_router.include_router(music_controller.router)
 api_router.include_router(research_controller.router)
 api_router.include_router(agent_task_controller.router)
 api_router.include_router(notify_controller.router)

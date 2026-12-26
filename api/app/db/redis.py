@@ -1,23 +1,22 @@
 """Redis 异步客户端（显式连接池 + 健康检查）。"""
+from app.db.resources import clients
 from redis import asyncio as aioredis
 
 from app.config import settings
 
-_pool: aioredis.ConnectionPool | None = None
-_client: aioredis.Redis | None = None
 
 
 def get_redis() -> aioredis.Redis:
-    global _pool, _client
-    if _client is None:
-        _pool = aioredis.ConnectionPool.from_url(
+    resources = clients.get()
+    if resources.redis is None:
+        resources.pool = aioredis.ConnectionPool.from_url(
             settings.redis_url,
             decode_responses=True,
             max_connections=settings.redis_max_connections,
             health_check_interval=30,
         )
-        _client = aioredis.Redis(connection_pool=_pool)
-    return _client
+        resources.redis = aioredis.Redis(connection_pool=resources.pool)
+    return resources.redis
 
 
 async def ping() -> bool:
@@ -28,10 +27,10 @@ async def ping() -> bool:
 
 
 async def close() -> None:
-    global _pool, _client
-    if _client is not None:
-        await _client.aclose()
-        _client = None
-    if _pool is not None:
-        await _pool.disconnect()
-        _pool = None
+    resources = clients.get()
+    if resources.redis is not None:
+        await resources.redis.aclose()
+        resources.redis = None
+    if resources.pool is not None:
+        await resources.pool.disconnect()
+        resources.pool = None

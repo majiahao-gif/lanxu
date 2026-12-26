@@ -9,7 +9,12 @@ class MemoryReliabilityRankingTests(unittest.TestCase):
     def test_filters_entities_below_min_confidence(self):
         hits = {
             "low": {"id": "low", "name": "低置信", "confidence": 0.4, "memory_layer": "short_term"},
-            "high": {"id": "high", "name": "高置信", "confidence": 0.9, "memory_layer": "short_term"},
+            "high": {
+                "id": "high",
+                "name": "高置信",
+                "confidence": 0.9,
+                "memory_layer": "short_term",
+            },
         }
         semantic_scores = {"low": 0.95, "high": 0.7}
 
@@ -25,8 +30,18 @@ class MemoryReliabilityRankingTests(unittest.TestCase):
 
     def test_high_confidence_ranks_before_low_confidence_when_semantic_score_ties(self):
         hits = {
-            "low": {"id": "low", "name": "低置信", "confidence": 0.65, "memory_layer": "short_term"},
-            "high": {"id": "high", "name": "高置信", "confidence": 0.95, "memory_layer": "short_term"},
+            "low": {
+                "id": "low",
+                "name": "低置信",
+                "confidence": 0.65,
+                "memory_layer": "short_term",
+            },
+            "high": {
+                "id": "high",
+                "name": "高置信",
+                "confidence": 0.95,
+                "memory_layer": "short_term",
+            },
         }
         semantic_scores = {"low": 0.8, "high": 0.8}
 
@@ -42,7 +57,12 @@ class MemoryReliabilityRankingTests(unittest.TestCase):
 
     def test_long_term_ranks_before_short_term_when_score_and_confidence_tie(self):
         hits = {
-            "short": {"id": "short", "name": "短期", "confidence": 0.8, "memory_layer": "short_term"},
+            "short": {
+                "id": "short",
+                "name": "短期",
+                "confidence": 0.8,
+                "memory_layer": "short_term",
+            },
             "long": {"id": "long", "name": "长期", "confidence": 0.8, "memory_layer": "long_term"},
         }
         semantic_scores = {"short": 0.8, "long": 0.8}

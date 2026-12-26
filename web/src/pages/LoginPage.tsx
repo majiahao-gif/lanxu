@@ -4,7 +4,7 @@ import { LockOutlined, MailOutlined } from '@ant-design/icons'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuthStore } from '@/stores/authStore'
 import BeianFooter from '@/components/BeianFooter'
-import logo from '@/images/logo.png'
+const logo = '/lantrace.svg'
 
 interface FormValues {
   email: string
@@ -22,7 +22,6 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false)
   const [loginForm] = Form.useForm()
   const [rememberAccount, setRememberAccount] = useState(true)
-  const [rememberPassword, setRememberPassword] = useState(false)
 
   useEffect(() => {
     try {
@@ -30,9 +29,9 @@ export default function LoginPage() {
       if (!raw) return
       const saved = JSON.parse(raw) as { email?: string; password?: string }
       if (saved.email) {
-        loginForm.setFieldsValue({ email: saved.email, password: saved.password ?? '' })
+        loginForm.setFieldsValue({ email: saved.email })
+        localStorage.setItem(LS_REMEMBER, JSON.stringify({ email: saved.email }))
         setRememberAccount(true)
-        setRememberPassword(!!saved.password)
       }
     } catch {
       // 回填失败忽略
@@ -49,7 +48,6 @@ export default function LoginPage() {
           LS_REMEMBER,
           JSON.stringify({
             email: v.email.trim(),
-            password: rememberPassword ? v.password : undefined,
           }),
         )
       } else {
@@ -143,18 +141,11 @@ export default function LoginPage() {
             checked={rememberAccount}
             onChange={(e) => {
               setRememberAccount(e.target.checked)
-              if (!e.target.checked) setRememberPassword(false)
             }}
           >
             记住账号
           </Checkbox>
-          <Checkbox
-            checked={rememberPassword}
-            disabled={!rememberAccount}
-            onChange={(e) => setRememberPassword(e.target.checked)}
-          >
-            记住密码
-          </Checkbox>
+
         </div>
       )}
       <Form.Item style={{ marginBottom: 0, marginTop: 4 }}>
@@ -176,10 +167,10 @@ export default function LoginPage() {
     <div className="applogin">
       <div className="applogin-bg" />
       <div className="applogin-box">
-        <img src={logo} alt="Comet" className="applogin-logo" />
-        <h1 className="applogin-title">彗记 Comet</h1>
+        <img src={logo} alt="澜序" className="applogin-logo" />
+        <h1 className="applogin-title">澜序 Lantrace</h1>
         <p className="applogin-sub">
-          {tab === 'login' ? '登录以继续你的知识之旅' : '创建账号，开启你的 AI 知识库'}
+          {tab === 'login' ? '检索资料，跟进研究与日程' : '创建本机工作台账号'}
         </p>
         <Tabs
           activeKey={tab}
@@ -194,7 +185,7 @@ export default function LoginPage() {
             },
           ]}
         />
-        <div className="applogin-foot">个人 AI 知识库与记忆助手</div>
+        <div className="applogin-foot">个人知识库与科研助手</div>
       </div>
       <div style={{ position: 'fixed', bottom: 14, left: 0, right: 0, zIndex: 2 }}>
         <BeianFooter />

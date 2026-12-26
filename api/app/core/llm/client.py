@@ -6,6 +6,7 @@
 V0.0.5 ③:每个对外网络调用自动包一层 `llm_call` span,记录 model + token 用量
 + 按内置单价表算 cost_cny,异步落库不阻塞主流程。tracer 关闭时 NoOp 零开销。
 """
+from app.db.resources import clients
 import asyncio
 import os
 
@@ -38,24 +39,23 @@ _EMBED_CONCURRENCY = max(1, int(os.getenv("EMBED_CONCURRENCY", "8")))
 
 # 进程级共享 HTTP 客户端：复用连接池，避免每次请求重建 TCP/TLS。
 # 评测上万次嵌入调用时，握手开销累积可观，复用后显著提速。
-_shared_client: httpx.AsyncClient | None = None
 
 
 def _get_shared_client() -> httpx.AsyncClient:
-    global _shared_client
-    if _shared_client is None or _shared_client.is_closed:
-        _shared_client = httpx.AsyncClient(
+    resources = clients.get()
+    if resources.llm is None or resources.llm.is_closed:
+        resources.llm = httpx.AsyncClient(
             limits=httpx.Limits(max_connections=100, max_keepalive_connections=20),
         )
-    return _shared_client
+    return resources.llm
 
 
 async def close_llm_client() -> None:
     """关闭共享 HTTP 客户端（应用/评测退出时调用）。"""
-    global _shared_client
-    if _shared_client is not None and not _shared_client.is_closed:
-        await _shared_client.aclose()
-    _shared_client = None
+    resources = clients.get()
+    if resources.llm is not None and not resources.llm.is_closed:
+        await resources.llm.aclose()
+    resources.llm = None
 
 
 async def _post_with_retry(
