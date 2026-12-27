@@ -19,7 +19,7 @@ import {
   DeleteOutlined,
   DownloadOutlined,
   DownOutlined,
-  FileSearchOutlined,
+  FileSearchOutlined, CompassOutlined, EditOutlined, LinkOutlined,
   FileWordOutlined,
   GlobalOutlined,
   HighlightOutlined,
@@ -615,7 +615,7 @@ export default function ResearchPage() {
                 placeholder="例如：调研 AI Agent 开发岗秋招的在招公司、岗位要求与投递链接"
                 autoSize={{ minRows: 3, maxRows: 6 }}
                 onPressEnter={(e) => {
-                  if (!e.shiftKey) {
+                  if (!e.shiftKey && !e.nativeEvent.isComposing && e.keyCode!==229) {
                     e.preventDefault()
                     startResearch()
                   }
@@ -634,7 +634,7 @@ export default function ResearchPage() {
             </div>
 
             <div className="research-hero-examples">
-              <span className="research-hero-examples-label">试试这些 👇</span>
+              <span className="research-hero-examples-label">示例选题</span>
               <div className="research-hero-chips">
                 {EXAMPLES.map((ex) => (
                   <button key={ex} className="research-chip" onClick={() => setTopic(ex)}>
@@ -646,10 +646,10 @@ export default function ResearchPage() {
 
             <div className="research-flow">
               {[
-                { icon: '🧭', t: '规划', d: '拆解提纲与检索角度' },
-                { icon: '🔎', t: '检索', d: '多源搜索 + 抓取正文' },
-                { icon: '✍️', t: '撰写', d: '分章节撰写并标注引用' },
-                { icon: '🔗', t: '成稿', d: '带来源链接，可存知识库' },
+                { icon: <CompassOutlined/>, t: '规划', d: '拆解提纲与检索角度' },
+                { icon: <FileSearchOutlined/>, t: '检索', d: '多源搜索 + 抓取正文' },
+                { icon: <EditOutlined/>, t: '撰写', d: '分章节撰写并标注引用' },
+                { icon: <LinkOutlined/>, t: '成稿', d: '带来源链接，可存知识库' },
               ].map((s, i) => (
                 <div key={i} className="research-flow-step">
                   <div className="research-flow-icon">{s.icon}</div>

@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import client from "@/api/client"
-import { Button, Modal, Space, Tag, Tooltip, message as antdMessage } from 'antd'
+import SourceReader from '@/components/SourceReader'
+import { Button, Space, Tag, Tooltip, message as antdMessage } from 'antd'
 import {
   CopyOutlined,
   DislikeFilled,
@@ -33,6 +33,8 @@ export default function MessageItem({
   onRegenerate?: (msg: UiMessage) => void
   avatars?: ChatAvatars
 }) {
+  const [reader, setReader] = useState<number | null>(null)
+  const references = (msg.citations || []).filter(c => c.chunk_id && c.source_type==='document')
   const isUser = msg.role === 'user'
   // 本地收藏态：null 未收藏；string 已收藏（存 favorite id 供取消）
   const [favId, setFavId] = useState<string | null>(msg.favId ?? null)
@@ -192,16 +194,12 @@ export default function MessageItem({
           <div
             data-ai-message={!isUser ? 'true' : undefined}
             style={{
-              background: isUser
-                ? 'linear-gradient(135deg, #1d6bff 0%, #2f7bff 100%)'
-                : '#fff',
-              color: isUser ? '#fff' : '#1D2129',
+              background: isUser ? '#11665f' : '#fff',
+              color: isUser ? '#fff' : '#152d3b',
               padding: isUser ? '12px 16px' : '14px 18px',
-              borderRadius: isUser ? '16px 16px 4px 16px' : '4px 16px 16px 16px',
-              border: isUser ? 'none' : '1px solid #eef0f4',
-              boxShadow: isUser
-                ? '0 6px 18px -6px rgba(21, 94, 239, 0.45)'
-                : '0 4px 16px -10px rgba(16, 24, 40, 0.2)',
+              borderRadius: isUser ? '14px 14px 4px 14px' : '4px 14px 14px 14px',
+              border: isUser ? 'none' : '1px solid #dae4e8',
+              overflowWrap: 'anywhere',
               fontSize: 16,
               lineHeight: 1.75,
             }}
@@ -283,7 +281,7 @@ export default function MessageItem({
               复制
             </Button>
             {msg.createdAt && (
-              <span style={{ fontSize: 12, color: '#B6BCC6' }}>
+              <span style={{ fontSize: 12, color: '#536575' }}>
                 {formatMsgTime(msg.createdAt)}
               </span>
             )}
@@ -293,20 +291,14 @@ export default function MessageItem({
         {/* 引用来源 + 复制按钮（AI 消息）；真人模式下隐藏整排 */}
         {!isUser && !humanModeActive && (
           <div style={{ marginTop: 6 }}>
+            {reader !== null && <SourceReader sources={references} current={reader} onSelect={setReader} onClose={()=>setReader(null)} />}
             {msg.citations && msg.citations.length > 0 && (
               <Space size={[4, 4]} wrap style={{ marginBottom: 4 }}>
                 <span style={{ fontSize: 12, color: '#667085' }}>引用：</span>
                 {msg.citations.map((c, i) => (
                   c.chunk_id && c.source_type==='document' ?
-                  <Button key={i} type="link" size="small" onClick={async()=>{
-                    try{
-                      const {data}=await client.get<unknown,{data:{content:string;context?:string;position?:string;version?:string}}>('/evidence/source/'+encodeURIComponent(c.source_id)+'/'+encodeURIComponent(c.chunk_id!))
-                      if(c.version&&data.version&&c.version!==data.version)throw Error('原文版本已变化，请重新检索')
-                      Modal.info({title:c.doc_name||'引用原文',width:680,content:<div>
-                        <p>{data.position} · {c.chunk_id}</p><p style={{whiteSpace:'pre-wrap'}}>{data.content}</p>
-                        {data.context&&<details><summary>上下文</summary><p style={{whiteSpace:'pre-wrap'}}>{data.context}</p></details>}</div>})
-                    }catch(e){antdMessage.warning((e as Error).message)}
-                  }}>{c.doc_name||c.source_id} · {c.position||i+1}{c.hop!=null?' · 第'+(c.hop+1)+'轮':''}</Button>
+                  <Button key={i} type="link" size="small" className="citation-link" onClick={()=>setReader(references.indexOf(c))}
+                  >{c.doc_name||c.source_id} · {c.position||i+1}{c.hop!=null?' · 第'+(c.hop+1)+'轮':''}</Button>
                   : <Tag key={i} color="default">{c.doc_name || c.source_id}</Tag>
                 ))}
               </Space>
@@ -336,9 +328,9 @@ export default function MessageItem({
                   <Button
                     size="small"
                     type="text"
-                    icon={feedback === 'up' ? <LikeFilled style={{ color: '#155EEF' }} /> : <LikeOutlined />}
-                    onClick={() => onFeedback('up')}
-                    style={{ color: feedback === 'up' ? '#155EEF' : '#667085', fontSize: 12 }}
+                    icon={feedback === 'up' ? <LikeFilled style={{ color: '#11665F' }} /> : <LikeOutlined />}
+                    aria-label="赞" onClick={() => onFeedback('up')}
+                    style={{ color: feedback === 'up' ? '#11665F' : '#667085', fontSize: 12 }}
                   />
                 </Tooltip>
                 <Tooltip title="踩">
@@ -346,7 +338,7 @@ export default function MessageItem({
                     size="small"
                     type="text"
                     icon={feedback === 'down' ? <DislikeFilled style={{ color: '#FF5D34' }} /> : <DislikeOutlined />}
-                    onClick={() => onFeedback('down')}
+                    aria-label="踩" onClick={() => onFeedback('down')}
                     style={{ color: feedback === 'down' ? '#FF5D34' : '#667085', fontSize: 12 }}
                   />
                 </Tooltip>
@@ -355,7 +347,7 @@ export default function MessageItem({
                     <Button
                       size="small"
                       type="text"
-                      icon={<ReloadOutlined />}
+                      aria-label="重新生成" icon={<ReloadOutlined />}
                       onClick={() => onRegenerate(msg)}
                       style={{ color: '#667085', fontSize: 12 }}
                     />
@@ -376,7 +368,7 @@ export default function MessageItem({
                   </Tooltip>
                 )}
                 {msg.createdAt && (
-                  <span style={{ fontSize: 12, color: '#B6BCC6', marginLeft: 4 }}>
+                  <span style={{ fontSize: 12, color: '#536575', marginLeft: 4 }}>
                     {formatMsgTime(msg.createdAt)}
                   </span>
                 )}

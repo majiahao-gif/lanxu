@@ -927,22 +927,10 @@ export default function ChatPage() {
             </div>
           </div>
         )}
-        {/* 分享当前会话（桌面端右上角悬浮；手机端移到顶栏，避免挡对话） */}
-        {!isMobile && activeId && messages.length > 0 && (
-          <Tooltip title="分享这段对话">
-            <Button
-              className="chat-share-btn"
-              icon={<ShareAltOutlined />}
-              onClick={() => setShareOpen(true)}
-            >
-              分享
-            </Button>
-          </Tooltip>
-        )}
         <div ref={scrollRef} className="chat-scroll" style={{ flex: 1, overflowY: 'auto', padding: '28px 0' }}>
           {messages.length === 0 ? (
             <div className="chat-empty">
-              <div className="chat-empty-orb">💬</div>
+              <img className="chat-brand-mark" src="/lantrace.svg" alt="" width="50" height="50"/>
               <div className="chat-empty-title">开始一段对话</div>
               <div className="chat-empty-sub">
                 我会按需查知识库、调记忆或联网搜索
@@ -1149,7 +1137,7 @@ export default function ChatPage() {
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
                     onPressEnter={(e) => {
-                      if (!e.shiftKey) {
+                      if (!e.shiftKey && !e.nativeEvent.isComposing && e.keyCode !== 229) {
                         e.preventDefault()
                         onSend()
                       }
@@ -1162,7 +1150,7 @@ export default function ChatPage() {
                   <Button
                     type="primary"
                     shape="circle"
-                    icon={<ArrowUpOutlined />}
+                    aria-label="发送消息" icon={<ArrowUpOutlined />}
                     loading={sending}
                     disabled={!input.trim()}
                     onClick={() => onSend()}
@@ -1176,7 +1164,7 @@ export default function ChatPage() {
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
                     onPressEnter={(e) => {
-                      if (!e.shiftKey) {
+                      if (!e.shiftKey && !e.nativeEvent.isComposing && e.keyCode !== 229) {
                         e.preventDefault()
                         onSend()
                       }
@@ -1228,22 +1216,29 @@ export default function ChatPage() {
                         onResult={(t) => setInput((prev) => (prev ? prev + ' ' + t : t))}
                       />
                     </Space>
+                    <Space>
+                      {activeId && messages.length > 0 && (
+                        <Button type="text" aria-label="分享这段对话" icon={<ShareAltOutlined />} onClick={() => setShareOpen(true)}>
+                          分享
+                        </Button>
+                      )}
                     <Button
                       type="primary"
                       size="large"
-                      icon={<SendOutlined />}
+                      aria-label="发送消息" icon={<SendOutlined />}
                       loading={sending}
                       onClick={() => onSend()}
                       className="chat-send-btn"
                     >
                       发送
                     </Button>
+                    </Space>
                   </div>
                 </>
               )}
             </div>
             {!isMobile && (
-              <div style={{ textAlign: 'center', fontSize: 12, color: '#98A2B3', marginTop: 8 }}>
+              <div style={{ textAlign: 'center', fontSize: 12, color: '#546775', marginTop: 8 }}>
                 内容由 AI 生成，请注意甄别
               </div>
             )}

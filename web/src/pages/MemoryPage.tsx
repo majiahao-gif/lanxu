@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import MemoryTimeline from '@/components/MemoryTimeline'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Button,
   Card,
@@ -45,10 +46,11 @@ import ReviewPanel from '@/components/memory/ReviewPanel'
 
 const { Text, Paragraph } = Typography
 
-type TrustTone = 'high' | 'medium' | 'low'
+type TrustTone = 'high' | 'medium' | 'low' | 'unknown'
 
 function trustTone(confidence?: number | null): TrustTone {
-  const value = typeof confidence === 'number' ? confidence : 0.8
+  if (typeof confidence !== 'number') return 'unknown'
+  const value = confidence
   if (value >= 0.85) return 'high'
   if (value >= 0.75) return 'medium'
   return 'low'
@@ -69,11 +71,11 @@ function trustColor(confidence?: number | null) {
 }
 
 function trustPercent(confidence?: number | null) {
-  const value = typeof confidence === 'number' ? confidence : 0.8
-  return `${Math.round(Math.max(0, Math.min(1, value)) * 100)}%`
+  return typeof confidence==='number' ? `${Math.round(Math.max(0, Math.min(1, confidence)) * 100)}%` : '未提供'
 }
 
 function TrustTag({ confidence }: { confidence?: number | null }) {
+  if (typeof confidence !== 'number') return null
   const low = trustTone(confidence) === 'low'
   return (
     <Tooltip title={`置信度 ${trustPercent(confidence)}`}>
@@ -114,6 +116,7 @@ export default function MemoryPage() {
 
   return (
     <div className="fluid-page">
+      <MemoryTimeline/>
       <Card
         title="记忆"
         className="memory-card"
@@ -156,7 +159,7 @@ function ProfilePanel() {
   const pollRef = useRef<number | null>(null)
   const pollCount = useRef(0)
 
-  const loadFavorites = async () => {
+  const loadFavorites = useCallback(async () => {
     try {
       const { data } = await favoriteApi.list('memory')
       const map: Record<string, string> = {}
@@ -167,9 +170,9 @@ function ProfilePanel() {
     } catch {
       // 收藏状态加载失败不影响画像
     }
-  }
+  }, [])
 
-  const load = async () => {
+  const load = useCallback(async () => {
     setLoading(true)
     try {
       const { data } = await memoryApi.profile()
@@ -180,14 +183,14 @@ function ProfilePanel() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [loadFavorites])
 
   useEffect(() => {
     load()
     return () => {
       if (pollRef.current) window.clearInterval(pollRef.current)
     }
-  }, [])
+  }, [load])
 
   const onRemember = async () => {
     const value = text.trim()

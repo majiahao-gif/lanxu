@@ -1,0 +1,107 @@
+.source-dock {
+  position: sticky;
+  top: 12px;
+  align-self: start;
+  min-width: 0;
+  min-height: 0;
+}
+.source-reader {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  color: #152d3b;
+  background: white;
+  height: 100%;
+  font-size: 15px;
+}
+.source-dock .source-reader {
+  border: 1px solid #c9d6dc;
+  border-radius: 12px;
+  overflow: hidden;
+  height: clamp(390px, calc(100dvh - 247px), 770px);
+  max-height: calc(100dvh - 96px);
+}
+.source-reader > header,
+.source-reader > footer,
+.source-file {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.source-reader > header {
+  padding: 10px 14px 10px 22px;
+  border-bottom: 1px solid #dae3e7;
+  background: #f6f9fa;
+  font-size: 17px;
+}
+.source-reader > header strong,
+.source-file h3 {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.source-file {
+  border-bottom: 1px solid #dae3e7;
+  padding-bottom: 14px;
+  margin-bottom: 23px;
+}
+.source-file h3 {
+  font-weight: 600;
+  font-size: 19px;
+  color: #122f40;
+}
+.source-file > span {
+  flex: none;
+  max-width: 30%;
+  overflow-wrap: anywhere;
+}
+.source-file span,
+.source-version {
+  font-size: 13px;
+  color: #526575;
+}
+.source-paper {
+  padding: 22px;
+  flex: 1;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+}
+.source-paper blockquote {
+  border-left: 3px solid #117668;
+  padding-left: 14px;
+  font-size: 17px;
+  line-height: 1.9;
+  white-space: pre-wrap;
+  margin: 18px 0;
+}
+.source-paper mark {
+  background: #daf7e8;
+  color: #123f37;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  padding: 0.1em 0.15em;
+}
+.source-paper summary {
+  padding: 12px 0;
+  cursor: pointer;
+  color: #435c69;
+}
+.source-paper p {
+  white-space: pre-wrap;
+  line-height: 1.85;
+}
+.source-reader > footer {
+  justify-content: space-between;
+  border-top: 1px solid #dae3e7;
+  padding: 12px 14px calc(12px + env(safe-area-inset-bottom));
+  color: #516675;
+}
+.source-reader button.ant-btn {
+  min-height: 40px;
+  min-width: 40px;
+}
+.source-drawer .source-reader button.ant-btn {
+  min-height: 44px;
+  min-width: 44px;
+}

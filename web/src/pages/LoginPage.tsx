@@ -53,7 +53,7 @@ export default function LoginPage() {
       } else {
         localStorage.removeItem(LS_REMEMBER)
       }
-      message.success('登录成功')
+
       const redirect = searchParams.get('redirect')
       navigate(redirect || '/', { replace: true })
     } catch (e) {

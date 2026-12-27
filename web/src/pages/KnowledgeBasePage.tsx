@@ -15,7 +15,7 @@ import {
 } from 'antd'
 import {
   DeleteOutlined,
-  EditOutlined,
+  EditOutlined, FileTextOutlined, PictureOutlined, FolderOpenOutlined,
   ExclamationCircleFilled,
   PlusOutlined,
 } from '@ant-design/icons'
@@ -140,19 +140,19 @@ export default function KnowledgeBasePage() {
                 onClick={() => navigate(`/knowledge-bases/${kb.id}`)}
               >
                 <div className="kb-card-top">
-                  <span className="kb-card-icon">{kb.icon || '📁'}</span>
+                  <span className="kb-card-icon">{kb.icon && kb.icon !== '📁' ? kb.icon : <FolderOpenOutlined/>}</span>
                   {kb.is_default && <span className="kb-card-badge">默认</span>}
                 </div>
-                <div className="kb-card-name" title={kb.name}>
+                <button type="button" className="kb-card-name" title={kb.name}>
                   {kb.name}
-                </div>
+                </button>
                 {kb.description && (
                   <div className="kb-card-desc" title={kb.description}>
                     {kb.description}
                   </div>
                 )}
                 <div className="kb-card-stat">
-                  📄 {kb.doc_count} 文档 · 🖼️ {kb.image_count} 图片
+                  <FileTextOutlined/> {kb.doc_count} 文档 <PictureOutlined/> {kb.image_count} 图片
                 </div>
                 <div
                   className="kb-card-chat"
@@ -163,7 +163,7 @@ export default function KnowledgeBasePage() {
                   </Tooltip>
                   <Switch
                     size="small"
-                    checked={kb.chat_enabled}
+                    aria-label={kb.name+" 参与对话检索"} checked={kb.chat_enabled}
                     onChange={(v) => onToggleChat(kb, v)}
                   />
                 </div>

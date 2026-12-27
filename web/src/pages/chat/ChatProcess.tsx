@@ -102,7 +102,7 @@ export default function ChatProcess({
   streaming,
 }: Props) {
   const phase = derivePhase(toolRuns, hasContent, streaming)
-  const runs = toolRuns ?? []
+  const runs = useMemo(() => toolRuns ?? [], [toolRuns])
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [tick, setTick] = useState(0)
   const startedAtRef = useRef<Record<string, number>>({})
@@ -223,7 +223,7 @@ export default function ChatProcess({
                   )}
                 </span>
                 <span className="chat-process-chip__name">
-                  {meta.icon} {meta.label}
+                  {meta.label}
                 </span>
                 {sub && <span className="chat-process-chip__sub">· {sub}</span>}
                 {cite > 0 && (
@@ -251,7 +251,7 @@ export default function ChatProcess({
           <div className="chat-process-panel">
             <div className="chat-process-panel__head">
               <span className="chat-process-panel__title">
-                {meta.icon} {meta.label}
+                {meta.label}
               </span>
               <span className="chat-process-panel__meta">
                 {STATUS_TEXT[run.status]}

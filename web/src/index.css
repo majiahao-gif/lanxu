@@ -3644,14 +3644,7 @@ body {
 }
 
 /* 对话分享按钮（对话区右上角悬浮） */
-.chat-share-btn {
-  position: absolute;
-  top: 12px;
-  right: 16px;
-  z-index: 20;
-  border-radius: 999px;
-  box-shadow: 0 4px 14px -6px rgba(16, 24, 40, 0.25);
-}
+
 
 /* 分享公开查看页 */
 .share-loading {
@@ -5574,7 +5567,9 @@ body {
 
 /* Lantrace local identity */
 .applogin {background:#eef5f6}
-.applogin-bg {background:radial-gradient(70% 80% at 6% 0%,#d2f3eb,transparent),radial-gradient(62% 80% at 100% 100%,#cee4f1,transparent)}
+.applogin-bg {background:none}
+.applogin .applogin-box {background:white;backdrop-filter:none;box-shadow:0 12px 36px #1634430a;border:1px solid #dae6e6;border-radius:16px}
+.applogin .applogin-sub,.applogin .applogin-foot { color:#546778 }
 .applogin-logo {box-shadow:0 8px 20px #0d3b5028}
 .applogin .ant-btn-primary {background:#09685f !important}
 .applogin .ant-tabs-tab-active .ant-tabs-tab-btn {color:#09685f !important}

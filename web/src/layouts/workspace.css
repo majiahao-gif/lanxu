@@ -1,0 +1,354 @@
+.app-shell {
+  --ink: #142f40;
+  --sea: #11665f;
+  color: var(--ink);
+}
+.app-shell .ant-layout-sider {
+  background: #f1f6f9;
+}
+.app-shell-sider-menu .ant-menu-item-group + .ant-menu-item-group {
+  border-top: 1px solid #d9e4e8;
+  padding-top: 10px;
+  margin-top: 10px;
+}
+.app-shell-sider-menu .ant-menu-item-group-title:empty {
+  display: none;
+}
+.app-shell-sider-menu .ant-menu-item-group-list .ant-menu-item {
+  font-size: 15px;
+}
+.app-shell-sider-menu .ant-menu-item-selected {
+  font-weight: 650;
+}
+.app-shell-sider-menu .ant-menu .ant-menu-item-icon {
+  font-size: 18px;
+}
+.app-shell-sider-menu .ant-menu-title-content {
+  margin-inline-start: 14px !important;
+}
+.lt-brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 20px 20px 22px;
+  font-weight: 650;
+  color: #0c2a3e;
+  line-height: 1.18;
+  font-size: 22px;
+}
+.lt-brand img {
+  width: 43px;
+  height: 43px;
+}
+.lt-brand small {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.3px;
+  margin-top: 2px;
+}
+.lt-brand.mini {
+  padding: 16px;
+  justify-content: center;
+}
+.lt-brand.mini img {
+  width: 36px;
+  height: 36px;
+}
+.lt-crumb {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.4;
+  color: #475e6e;
+  font-size: 15px;
+}
+.lt-crumb b {
+  font-weight: 600;
+  color: var(--ink);
+}
+.lt-crumb img {
+  width: 31px;
+  height: 31px;
+}
+.lt-crumb span {
+  color: #8b9aa2;
+}
+.app-shell .ant-layout-header {
+  line-height: normal;
+}
+.lt-user {
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font: inherit;
+  max-width: 210px;
+  overflow: hidden;
+  background: transparent;
+  color: var(--ink);
+  min-height: 44px;
+}
+.lt-user > span:last-child {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lt-user .ant-avatar {
+  flex: none;
+}
+.app-shell .ant-layout-header .ant-btn {
+  min-height: 44px;
+  min-width: 44px;
+}
+.app-shell .app-shell-content.lt-lookup {
+  background: #fff;
+  padding: 24px 28px;
+}
+.lt-tabs {
+  display: flex;
+  background: #fff;
+  border-top: 1px solid #d9e3e7;
+  padding: 4px 0 calc(5px + env(safe-area-inset-bottom));
+  flex: none;
+}
+.lt-tabs a {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  min-height: 51px;
+  gap: 3px;
+  color: #455b67;
+  font-size: 12px;
+}
+.lt-tabs .anticon {
+  font-size: 21px;
+}
+.lt-tabs [aria-current] {
+  color: #076452;
+  font-weight: 650;
+}
+.app-shell .citation-link {
+  height: auto;
+  white-space: normal;
+  word-break: break-word;
+  text-align: left;
+}
+.app-shell .kb-card {
+  box-shadow: none;
+  border-color: #dfe7e9;
+  border-radius: 12px;
+}
+.app-shell .kb-card:hover {
+  border-color: #7ca9a6;
+  box-shadow: 0 4px 12px #15374209;
+}
+.app-shell .kb-card-badge {
+  color: #11665f;
+  background: #e2f5ef;
+}
+.app-shell .kb-header .ant-typography-secondary {
+  color: #546778;
+}
+.app-shell .memory-card {
+  border: 1px solid #dae4e8;
+  box-shadow: none;
+}
+.app-shell .ant-empty-description,
+.app-shell .ant-typography-secondary {
+  color: #526572;
+}
+.app-shell :focus-visible,
+.lt-recent:focus-visible,
+.source-reader :focus-visible {
+  outline: 2px solid #146a95;
+  outline-offset: 2px;
+}
+@media (max-width: 768px) {
+  .app-shell .app-shell-content.lt-lookup {
+    padding: 14px 13px;
+  }
+  .lt-crumb {
+    gap: 8px;
+    font-size: 17px;
+  }
+  .lt-user {
+    justify-content: center;
+    min-width: 44px;
+  }
+  .app-shell .ant-layout-header > div:has(.top-search) {
+    padding: 0 !important;
+  }
+  .app-shell .kb-header,
+  .app-shell .kb-detail-header {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .app-shell .kb-card-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .app-shell .kb-card,
+  .app-shell .fluid-page {
+    min-width: 0;
+  }
+  .app-shell .kb-header .ant-btn,
+  .app-shell .memory-card .ant-btn {
+    min-height: 44px;
+  }
+  .app-shell .lt-lookup {
+    scroll-padding-bottom: 70px;
+  }
+  .app-shell .ant-layout-header {
+    gap: 4px !important;
+    padding-inline: 6px !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-shell *,
+  .ant-drawer *,
+  .applogin * {
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
+  }
+}
+
+.app-shell .chat-main,
+.app-shell .chat-sidebar {
+  background: #fff;
+  border: 1px solid #dae4e8;
+  border-radius: 12px;
+  box-shadow: none;
+}
+.app-shell .chat-new-btn {
+  background: #11665f !important;
+  box-shadow: none;
+}
+.app-shell .chat-empty-sub,
+.app-shell .chat-conv-empty,
+.app-shell .chat-group-title,
+.app-shell .kb-card-stat {
+  color: #536575;
+}
+.app-shell .chat-conv-item.active,
+.app-shell .chat-suggestion:hover {
+  background: #e4f5f0;
+  color: #11665f;
+}
+.app-shell .chat-suggestion {
+  border-radius: 9px;
+  min-height: 44px;
+}
+.app-shell .chat-input-bar {
+  background: #fff;
+}
+.app-shell .chat-input-box {
+  border-radius: 13px;
+  border-color: #cbdadf;
+  box-shadow: none;
+}
+.app-shell .chat-input-box:focus-within {
+  border-color: #11665f;
+  box-shadow: 0 0 0 3px #11665f0b;
+}
+.app-shell .chat-brand-mark {
+  margin-bottom: 8px;
+}
+.app-shell .kb-card-name {
+  font-family: inherit;
+  cursor: pointer;
+  border: 0;
+  background: none;
+  text-align: left;
+  display: block;
+  width: 100%;
+}
+.lt-lab {
+  overflow-wrap: anywhere;
+}
+.lt-lab .ant-space,
+.lt-lab .ant-tag {
+  max-width: 100%;
+  white-space: normal;
+}
+@media (max-width: 768px) {
+  .app-shell .chat-input-box .ant-btn,
+  .app-shell .chat-skill-trigger {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .app-shell .chat-fluid {
+    padding-inline: 10px !important;
+  }
+  .app-shell .chat-main {
+    border: 0;
+  }
+  .app-shell .chat-empty {
+    height: auto;
+    min-height: 100%;
+    padding-inline: 14px;
+  }
+  .app-shell .chat-suggestions {
+    gap: 6px;
+  }
+  .app-shell .chat-input-bar {
+    padding-bottom: calc(8px + env(safe-area-inset-bottom));
+  }
+  .app-shell .chat-input-box {
+    padding: 6px;
+  }
+  .app-shell .ant-layout-header .ant-btn {
+    padding-inline: 6px;
+  }
+  .app-shell .lt-search .lt-clear {
+    min-width: 44px;
+  }
+  .app-shell .lt-modes button {
+    min-width: 44px;
+  }
+  .app-shell .lt-open small {
+    font-size: 12px;
+  }
+  .app-shell .lt-snippet p {
+    font-size: 15px;
+  }
+}
+
+.app-shell .chat-send-btn {
+  background: #11665f !important;
+  box-shadow: none !important;
+}
+.app-shell .chat-conv-item.active:before {
+  background: #11665f;
+}
+.app-shell .chat-input-box textarea::placeholder,
+.app-shell .ant-input::placeholder,
+.applogin .ant-input::placeholder {
+  color: #657581 !important;
+}
+.app-shell .kb-card-icon {
+  color: var(--kb-color);
+}
+.app-shell .ant-layout-header .ant-input-affix-wrapper {
+  background: #f2f6f7;
+  box-shadow: none;
+}
+.app-shell .chat-scroll,
+.app-shell .kb-detail-title {
+  min-width: 0;
+}
+
+@media (max-width: 768px) {
+  .app-shell .chat-scroll .ant-btn { min-width:44px; min-height:44px; }
+  .app-shell .chat-scroll .ant-space { max-width:100%; }
+  .app-shell .chat-scroll .ant-space-item { min-width:0; }
+  .app-shell .citation-link { max-width:100%; overflow-wrap:anywhere; }
+}
+@media (min-width:769px) and (max-width:1100px) {
+  .app-shell .chat-sidebar { width:196px; }
+  .app-shell .chat-input-box > div { flex-wrap:wrap; gap:8px; }
+  .app-shell .chat-input-box .ant-space { gap:6px!important; }
+}

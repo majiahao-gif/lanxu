@@ -1,17 +1,18 @@
-"""Verify a connected evidence chain with two counterexamples, fully offline."""
+"""Reproduce the README's evidence chain without a model, index or database."""
 
 from app.core.rag.repair_search import verify
 
 
-def fragment(key: str, text: str) -> dict:
-    return dict(source_id=key, chunk_id=key, doc_name="登记册", content=text)
+def fragment(label: str, text: str) -> dict:
+    return dict(source_id=label, chunk_id=label, doc_name=f"{label}.txt", content=text)
 
 
-question = "《晨光》故障修复编号是什么？"
-project = fragment("项目", "《晨光》采用框架 TB119。")
-handover = fragment("交接", "TB119 由团队 NM220 维护。")
-ticket = fragment("工单", "NM220 修复编号为 FK771。")
-conflict = fragment("补录", "NM220 补丁号为 SE339。")
+question = "《秋河试验》所用框架的负责人处理的故障修复编号是什么？"
+project = fragment("项目", "项目《秋河试验》采用框架 NX128。")
+handover = fragment("交接", "NX128 由团队 TM334 维护。")
+ticket = fragment("票据", "TM334 记录故障，修复编号为 TX788。")
+conflict = fragment("补录", "TM334 补丁号为 SE339。")
+
 
 if __name__ == "__main__":
     for label, docs in [
@@ -20,4 +21,9 @@ if __name__ == "__main__":
         ("编号冲突", [project, handover, ticket, conflict]),
     ]:
         answer = verify(question, docs)
-        print(label, answer["text"] if answer["answered"] else "拒答")
+        print(label, answer["text"], answer["reason"])
+        if answer["answered"]:
+            index = {doc["chunk_id"]: doc for doc in docs}
+            for key in answer["cited"]:
+                source = index[key]
+                print(f'  {source["doc_name"]} · {source["content"]}')
